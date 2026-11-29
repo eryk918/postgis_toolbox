@@ -9,6 +9,7 @@ from qgis.core import QgsCoordinateReferenceSystem, QgsMapLayer, \
     QgsProject, QgsApplication, QgsTask
 from qgis.gui import QgsProjectionSelectionDialog
 
+from .UI.columns_dialog import ColumnDialog, ColumnsDialog
 from .UI.copy_dialog import CopyDialog
 from .UI.health_dialog import HealthDialog
 from .UI.privileges_dialog import PrivilegesDialog
@@ -20,7 +21,8 @@ from .utils.export_utils import export_vector, export_raster
 from .utils.health_utils import run_health_check
 from .utils.task_utils import RegistryTask
 from .utils.registry_utils import TableInfo, load_tables, details_rows, \
-    rename_table, drop_table, table_names_in_schema, table_comment
+    rename_table, drop_table, table_names_in_schema, table_comment, \
+    preview_rows, base_type, PREVIEW_LIMIT
 from ..CustomQueryBuilder.UI.new_object_dialog import NewObjectDialog
 from ..DBManager.UI.db_manager_add import DBManagerAdd_UI
 from ..DBManager.db_utils.db_utils import get_dbs_query
@@ -32,6 +34,9 @@ from ..utils import iface, tr, get_active_db_info, \
     plugin_name, get_connection_names, create_connection, \
     connection_for_database, database_name, same_database
 
+NAMES_SHOWN = 10
+SPATIAL_TYPES = ('geometry', 'geography', 'raster')
+
 
 class TableRegistry:
     def __init__(self, parent) -> None:
@@ -40,6 +45,7 @@ class TableRegistry:
         self.tables = []
         self.privileges_dialog = None
         self.styles_dialog = None
+        self.columns_dialog = None
         self.health_dialog = None
         self.health_refresh_needed = False
         self.task = None
@@ -81,6 +87,39 @@ class TableRegistry:
         if info is None or not check_connection(self.main.db):
             return None
         return info
+
+    def selected_many(self) -> List[TableInfo]:
+        infos = self.dlg.selected_tables()
+        if not infos or not check_connection(self.main.db):
+            return []
+        return infos
+
+    def report_bulk(self, total: int, failed: List[str], done: str) -> None:
+        if failed:
+            show_error(self.dlg, tr('Failed for {0} of {1}: {2}').format(
+                len(failed), total, ', '.join(failed)))
+        else:
+            show_info(self.dlg, done)
+        self.refresh()
+
+    def show_preview(self, info: TableInfo) -> None:
+        if self.task is not None or not self.main.db:
+            return
+        self.dlg.start_preview(info)
+        self.run_task(
+            tr('Loading data of "{0}"').format(info.name),
+            lambda connection: preview_rows(connection, info),
+            partial(self.preview_finished, info))
+
+    def preview_finished(self, info: TableInfo,
+                         result: Optional[Tuple[List[str], list]]) -> None:
+        if self.dlg.preview_key != (info.schema, info.name):
+            return
+        if result is None:
+            self.dlg.preview_label.setText(
+                tr('Loading the data failed.'))
+            return
+        self.dlg.fill_preview(result[0], result[1], PREVIEW_LIMIT)
 
     def show_details(self, info: TableInfo) -> None:
         if not self.main.db:
@@ -148,17 +187,15 @@ class TableRegistry:
         return layers
 
     def add_layer(self) -> None:
-        info = self.selected()
-        if info is None:
-            return
-        layers = self.valid_layers(info)
-        if not layers:
-            return
-        if info.is_raster():
-            add_rasters_to_project(
-                RASTERS_LAYERS_GROUP, layers, postgis_raster=True)
-        else:
-            add_vectors_to_project(VECTORS_LAYERS_GROUP, layers)
+        for info in self.selected_many():
+            layers = self.valid_layers(info)
+            if not layers:
+                continue
+            if info.is_raster():
+                add_rasters_to_project(
+                    RASTERS_LAYERS_GROUP, layers, postgis_raster=True)
+            else:
+                add_vectors_to_project(VECTORS_LAYERS_GROUP, layers)
 
     def export_table(self) -> None:
         info = self.selected()
@@ -200,20 +237,79 @@ class TableRegistry:
             tr('An error occurred while renaming the table.'))
 
     def delete_table(self) -> None:
-        info = self.selected()
-        if info is None:
+        infos = self.selected_many()
+        if not infos:
             return
-        names = [info.qualified_name()] + [
-            f'{schema}.{table}' for schema, table, _ in info.overviews]
+        names = []
+        for info in infos:
+            names.append(info.qualified_name())
+            names.extend(f'{schema}.{table}'
+                         for schema, table, _ in info.overviews)
+        shown = names[:NAMES_SHOWN]
+        if len(names) > NAMES_SHOWN:
+            shown.append(tr('and {0} more').format(len(names) - NAMES_SHOWN))
         if not ask_question(
                 self.dlg,
                 tr('Do you want to drop {0}?\nThis cannot be undone.').format(
-                    ', '.join(names))):
+                    ', '.join(shown))):
             return
-        self.report(
-            drop_table(self.main.db, info),
-            tr('Successfully dropped "{0}".').format(info.name),
-            tr('An error occurred while dropping the table.'))
+        if len(infos) == 1:
+            self.report(
+                drop_table(self.main.db, infos[0]),
+                tr('Successfully dropped "{0}".').format(infos[0].name),
+                tr('An error occurred while dropping the table.'))
+            return
+        failed = [info.name for info in infos
+                  if not drop_table(self.main.db, info)]
+        self.report_bulk(len(infos), failed,
+                         tr('Dropped {0} objects.').format(len(infos)))
+
+    def bulk_vacuum(self) -> None:
+        infos = [info for info in self.selected_many()
+                 if info.relkind in ('r', 'p', 'm')]
+        if not infos:
+            show_info(self.dlg,
+                      tr('None of the selected objects can be vacuumed.'))
+            return
+
+        def finished(failed: Optional[List[str]]) -> None:
+            if failed is None:
+                show_error(self.dlg, tr('Vacuum and analyze failed.'))
+                return
+            self.report_bulk(
+                len(infos), failed,
+                tr('Vacuum and analyze of {0} tables finished.').format(
+                    len(infos)))
+
+        self.run_task(
+            tr('Vacuum and analyze of {0} tables').format(len(infos)),
+            lambda connection: [
+                info.name for info in infos
+                if not admin_utils.vacuum_analyze(connection, info)],
+            finished)
+
+    def bulk_move(self) -> None:
+        infos = self.selected_many()
+        if not infos:
+            return
+        schemas = get_schema_names(self.main.db)
+        for info in infos:
+            if info.schema not in schemas:
+                schemas.insert(0, info.schema)
+        schema, accepted = QInputDialog.getItem(
+            self.dlg, plugin_name,
+            tr('Move {0} objects to schema').format(len(infos)),
+            schemas, 0, False)
+        if not accepted or not schema:
+            return
+        moved = [info for info in infos if info.schema != schema]
+        failed = [info.name for info in moved
+                  if not admin_utils.relocate_table(
+                      self.main.db, info, schema, info.name)]
+        self.report_bulk(
+            len(moved), failed,
+            tr('Moved {0} objects to schema "{1}".').format(
+                len(moved), schema))
 
     def report(self, success: bool, done: str, failed: str) -> None:
         if success:
@@ -591,7 +687,11 @@ class TableRegistry:
                 tr('Retiling failed.')))
 
     def edit_privileges(self) -> None:
-        info = self.selected()
+        infos = self.selected_many()
+        if len(infos) > 1:
+            self.edit_bulk_privileges(infos)
+            return
+        info = infos[0] if infos else None
         if info is None:
             return
         roles = admin_utils.role_names(self.main.db)
@@ -606,6 +706,53 @@ class TableRegistry:
         self.privileges_dialog.exec()
         self.privileges_dialog = None
         self.show_details(info)
+
+    def edit_bulk_privileges(self, infos: List[TableInfo]) -> None:
+        roles = admin_utils.role_names(self.main.db)
+        self.privileges_dialog = PrivilegesDialog(
+            tr('{0} selected objects').format(len(infos)), roles, '',
+            self.dlg)
+        dialog = self.privileges_dialog
+        dialog.set_bulk()
+        dialog.role_changed.connect(
+            partial(self.load_bulk_privileges, infos))
+        dialog.apply_requested.connect(
+            partial(self.apply_bulk_privileges, infos))
+        self.load_bulk_privileges(infos, dialog.selected_role())
+        dialog.exec()
+        self.privileges_dialog = None
+
+    def load_bulk_privileges(self, infos: List[TableInfo],
+                             role: str) -> None:
+        dialog = self.privileges_dialog
+        if dialog is None or not role:
+            return
+        granted = [admin_utils.role_privileges(self.main.db, info, role)
+                   for info in infos]
+        full = set.intersection(*granted)
+        dialog.set_privileges(full, set.union(*granted) - full)
+
+    def apply_bulk_privileges(self, infos: List[TableInfo]) -> None:
+        dialog = self.privileges_dialog
+        if dialog is None:
+            return
+        role = dialog.selected_role()
+        wanted = dialog.checked_privileges()
+        unwanted = dialog.unchecked_privileges()
+        failed = []
+        for info in infos:
+            current = admin_utils.role_privileges(self.main.db, info, role)
+            if not admin_utils.apply_privileges(
+                    self.main.db, info, role, sorted(wanted - current),
+                    sorted(unwanted & current)):
+                failed.append(info.name)
+        if failed:
+            show_error(dialog, tr('Failed for {0} of {1}: {2}').format(
+                len(failed), len(infos), ', '.join(failed)))
+        else:
+            show_info(dialog, tr('Privileges of {0} objects updated.').format(
+                len(infos)))
+        self.load_bulk_privileges(infos, role)
 
     def load_role_privileges(self, info: TableInfo, role: str) -> None:
         dialog = self.privileges_dialog
@@ -821,6 +968,84 @@ class TableRegistry:
             admin_utils.set_table_comment(self.main.db, info, text.strip()),
             tr('Comment saved.'), tr('Saving the comment failed.'))
         self.show_details(info)
+
+    def edit_columns(self) -> None:
+        info = self.selected()
+        if info is None:
+            return
+        self.columns_dialog = ColumnsDialog(info.qualified_name(), self.dlg)
+        dialog = self.columns_dialog
+        dialog.add_requested.connect(partial(self.add_column, info))
+        dialog.edit_requested.connect(partial(self.edit_column, info))
+        dialog.delete_requested.connect(partial(self.delete_column, info))
+        self.load_columns(info)
+        dialog.exec()
+        self.columns_dialog = None
+        self.refresh()
+        self.dlg.select_table(info.schema, info.name)
+
+    def load_columns(self, info: TableInfo) -> list:
+        columns = admin_utils.column_definitions(self.main.db, info)
+        if self.columns_dialog is not None:
+            self.columns_dialog.fill(columns)
+        return columns
+
+    def add_column(self, info: TableInfo) -> None:
+        names = [column[0] for column in self.load_columns(info)]
+        dialog = ColumnDialog(names, parent=self.columns_dialog)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        if not admin_utils.add_column(
+                self.main.db, info, *dialog.definition()):
+            show_error(self.columns_dialog,
+                       tr('Adding the column failed. '
+                          'The SQL log has the details.'))
+        self.load_columns(info)
+
+    def edit_column(self, info: TableInfo, name: str) -> None:
+        columns = self.load_columns(info)
+        current = next(
+            (column for column in columns if column[0] == name), None)
+        if current is None:
+            return
+        names = [column[0] for column in columns if column[0] != name]
+        spatial = base_type(current[1]) in SPATIAL_TYPES
+        dialog = ColumnDialog(names, current, spatial, self.columns_dialog)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        if not admin_utils.alter_column(
+                self.main.db, info, current, dialog.definition()):
+            show_error(self.columns_dialog,
+                       tr('Changing the column failed. '
+                          'The SQL log has the details.'))
+        self.load_columns(info)
+
+    def delete_column(self, info: TableInfo, name: str) -> None:
+        column_type = next(
+            (base_type(column[1]) for column in self.load_columns(info)
+             if column[0] == name), None)
+        if column_type is None:
+            return
+        if column_type == 'raster':
+            show_error(self.columns_dialog,
+                       tr('The raster column cannot be dropped here. '
+                          'Drop the whole table instead.'))
+            return
+        if not ask_question(
+                self.columns_dialog,
+                tr('Drop the column "{0}" with all its data?\n'
+                   'This cannot be undone.').format(name)):
+            return
+        if column_type in SPATIAL_TYPES and not ask_question(
+                self.columns_dialog,
+                tr('"{0}" is a geometry column. Dropping it deletes every '
+                   'geometry in the table.\nAre you sure?').format(name)):
+            return
+        if not admin_utils.drop_column(self.main.db, info, name):
+            show_error(self.columns_dialog,
+                       tr('Dropping the column failed. '
+                          'The SQL log has the details.'))
+        self.load_columns(info)
 
     def copy_ddl(self) -> None:
         info = self.selected()

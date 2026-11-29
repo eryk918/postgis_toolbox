@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import re
 from typing import List, Optional, Set, Tuple
 
 from qgis.core import QgsAbstractDatabaseProviderConnection, Qgis, \
@@ -20,6 +21,16 @@ OVERVIEW_LIMITS = [8, 32, 256, 2048]
 TILE_SIZES = [64, 128, 256, 512]
 INVALID_LIMIT = 100
 RASTER_COPY_PAGE = 200
+COLUMN_TYPES = ['integer', 'bigint', 'smallint', 'numeric',
+                'double precision', 'real', 'text',
+                'character varying(255)', 'boolean', 'date',
+                'timestamp without time zone',
+                'timestamp with time zone', 'uuid', 'jsonb']
+NUMBER_PATTERN = re.compile(r'^[+-]?\d+(\.\d+)?$')
+DEFAULT_KEYWORDS = ('NULL', 'TRUE', 'FALSE', 'CURRENT_DATE', 'CURRENT_TIME',
+                    'CURRENT_TIMESTAMP', 'CURRENT_USER', 'LOCALTIME',
+                    'LOCALTIMESTAMP', 'SESSION_USER')
+TYPE_PATTERN = re.compile(r'^[A-Za-z_][A-Za-z0-9_ ,()\[\]."]*$')
 
 
 def regclass(info: TableInfo) -> str:
@@ -607,4 +618,90 @@ def change_owner(connection: QgsAbstractDatabaseProviderConnection,
     return make_query(connection, f'''
         ALTER {info.keyword()} {info.qualified_name()}
         OWNER TO {quote_identifier(role)};
+    ''') is not None
+
+
+def column_definitions(
+        connection: QgsAbstractDatabaseProviderConnection,
+        info: TableInfo) -> List[Tuple[str, str, bool, str]]:
+    rows = make_query(connection, f'''
+        SELECT a.attname, format_type(a.atttypid, a.atttypmod),
+               a.attnotnull, coalesce(pg_get_expr(d.adbin, d.adrelid), '')
+        FROM pg_attribute a
+        LEFT JOIN pg_attrdef d
+            ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+        WHERE a.attrelid = {regclass(info)}
+            AND a.attnum > 0 AND NOT a.attisdropped
+        ORDER BY a.attnum;
+    ''')
+    return [(row[0], row[1], bool(row[2]), row[3]) for row in rows or []]
+
+
+def valid_column_type(column_type: str) -> bool:
+    return bool(TYPE_PATTERN.match(column_type))
+
+
+def default_expression(value: str) -> str:
+    if NUMBER_PATTERN.match(value) or value.upper() in DEFAULT_KEYWORDS \
+            or value.startswith("'") or '(' in value or '::' in value:
+        return value
+    return quote_literal(value)
+
+
+def add_column_sql(info: TableInfo, name: str, column_type: str,
+                   not_null: bool, default: str) -> str:
+    sql = f'ALTER TABLE {info.qualified_name()} ' \
+          f'ADD COLUMN {quote_identifier(name)} {column_type}'
+    if default:
+        sql += f' DEFAULT {default_expression(default)}'
+    if not_null:
+        sql += ' NOT NULL'
+    return sql + ';'
+
+
+def add_column(connection: QgsAbstractDatabaseProviderConnection,
+               info: TableInfo, name: str, column_type: str, not_null: bool,
+               default: str) -> bool:
+    return make_query(connection, add_column_sql(
+        info, name, column_type, not_null, default)) is not None
+
+
+def alter_column_sql(info: TableInfo, old: Tuple[str, str, bool, str],
+                     new: Tuple[str, str, bool, str]) -> str:
+    table = info.qualified_name()
+    column = quote_identifier(old[0])
+    alter = f'ALTER TABLE {table} ALTER COLUMN {column}'
+    statements = []
+    if old[3] != new[3] and old[3]:
+        statements.append(f'{alter} DROP DEFAULT;')
+    if old[1] != new[1]:
+        statements.append(
+            f'{alter} TYPE {new[1]} USING {column}::{new[1]};')
+    if old[3] != new[3] and new[3]:
+        statements.append(
+            f'{alter} SET DEFAULT {default_expression(new[3])};')
+    if old[2] != new[2]:
+        action = 'SET' if new[2] else 'DROP'
+        statements.append(f'{alter} {action} NOT NULL;')
+    if old[0] != new[0]:
+        statements.append(
+            f'ALTER TABLE {table} RENAME COLUMN {column} '
+            f'TO {quote_identifier(new[0])};')
+    return '\n'.join(statements)
+
+
+def alter_column(connection: QgsAbstractDatabaseProviderConnection,
+                 info: TableInfo, old: Tuple[str, str, bool, str],
+                 new: Tuple[str, str, bool, str]) -> bool:
+    sql = alter_column_sql(info, old, new)
+    if not sql:
+        return True
+    return make_query(connection, sql) is not None
+
+
+def drop_column(connection: QgsAbstractDatabaseProviderConnection,
+                info: TableInfo, name: str) -> bool:
+    return make_query(connection, f'''
+        ALTER TABLE {info.qualified_name()}
+        DROP COLUMN {quote_identifier(name)};
     ''') is not None

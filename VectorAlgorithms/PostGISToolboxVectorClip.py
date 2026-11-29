@@ -43,8 +43,8 @@ class PostGISToolboxVectorClip(PostGISToolboxAlgorithm):
         clip_layer = self.get_postgis_layer(
             parameters, self.INPUT_CLIP, context, connection)
         source, geom_column = self.input_source(input_layer)
-        clip_schema, clip_table, clip_geom_column = \
-            self.layer_table(clip_layer)
+        clip_source, clip_geom_column = self.input_source(
+            clip_layer, False)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, input_layer)
         single = self.parameterAsBool(parameters, self.SINGLE, context)
@@ -58,7 +58,7 @@ class PostGISToolboxVectorClip(PostGISToolboxAlgorithm):
             return {}
         self.execute_sql(connection, self.generate_clip_query(
             out_schema, out_table, source, geom_column, columns,
-            clip_schema, clip_table, clip_geom_column,
+            clip_source, clip_geom_column,
             input_layer.crs().postgisSrid(),
             clip_layer.crs().postgisSrid(),
             self.output_geometry_type(input_layer, single), single,
@@ -80,8 +80,8 @@ class PostGISToolboxVectorClip(PostGISToolboxAlgorithm):
 
     def generate_clip_query(
             self, out_schema: str, out_table: str, source: str,
-            geom_column: str, columns: List[str], clip_schema: str,
-            clip_table: str, clip_geom_column: str, srid: int,
+            geom_column: str, columns: List[str], clip_source: str,
+            clip_geom_column: str, srid: int,
             clip_srid: int, out_geom_type: str, single: bool,
             intersects: bool, collection_type: int) -> str:
         input_geom = f'g1.{quote_identifier(geom_column)}'
@@ -102,7 +102,7 @@ class PostGISToolboxVectorClip(PostGISToolboxAlgorithm):
                     ({geometry})::geometry({out_geom_type}, {srid})
                         AS "geom"
                 FROM {source} AS g1
-                JOIN {qualified_name(clip_schema, clip_table)} AS g2
+                JOIN {clip_source} AS g2
                     ON {condition}
                 CROSS JOIN LATERAL (
                     SELECT ST_CollectionExtract(

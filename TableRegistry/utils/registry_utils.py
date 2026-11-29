@@ -17,6 +17,9 @@ RELKIND_KEYWORDS = {
 EXCLUDED_SCHEMAS = ('pg_catalog', 'information_schema', 'pg_toast',
                     'topology', 'tiger', 'tiger_data')
 
+PREVIEW_LIMIT = 100
+PREVIEW_TEXT_LIMIT = 200
+
 POSTGIS_RELATIONS = ('spatial_ref_sys', 'geometry_columns',
                      'geography_columns', 'raster_columns',
                      'raster_overviews')
@@ -321,3 +324,54 @@ def details_rows(connection: QgsAbstractDatabaseProviderConnection,
     details['columns'] = table_columns(connection, info)
     details['indexes'] = table_indexes(connection, info)
     return details
+
+
+def column_types(connection: QgsAbstractDatabaseProviderConnection,
+                 info: TableInfo) -> List[Tuple[str, str]]:
+    rows = make_query(connection, f'''
+        SELECT a.attname, format_type(a.atttypid, a.atttypmod)
+        FROM pg_attribute a
+        WHERE a.attrelid = {quote_literal(info.qualified_name())}::regclass
+            AND a.attnum > 0 AND NOT a.attisdropped
+        ORDER BY a.attnum;
+    ''')
+    return [(row[0], row[1]) for row in rows or []]
+
+
+def base_type(column_type: str) -> str:
+    return column_type.split('(')[0].split('.')[-1].strip('"').lower()
+
+
+def preview_expression(name: str, column_type: str) -> str:
+    column = quote_identifier(name)
+    kind = base_type(column_type)
+    if kind in ('geometry', 'geography'):
+        return f'left(ST_AsText({column}), {PREVIEW_TEXT_LIMIT})'
+    if kind == 'raster':
+        return f"'raster ' || ST_Width({column}) || ' x ' " \
+               f"|| ST_Height({column})"
+    if kind == 'bytea':
+        return f"'bytea, ' || octet_length({column}) || ' B'"
+    return f'left({column}::text, {PREVIEW_TEXT_LIMIT})'
+
+
+def preview_query(info: TableInfo, columns: List[Tuple[str, str]]) -> str:
+    expressions = ', '.join(
+        preview_expression(name, column_type)
+        for name, column_type in columns)
+    return f'''
+        SELECT {expressions}
+        FROM {info.qualified_name()}
+        LIMIT {PREVIEW_LIMIT};
+    '''
+
+
+def preview_rows(connection: QgsAbstractDatabaseProviderConnection,
+                 info: TableInfo) -> Optional[Tuple[List[str], list]]:
+    columns = column_types(connection, info)
+    if not columns:
+        return None
+    rows = make_query(connection, preview_query(info, columns))
+    if rows is None:
+        return None
+    return [name for name, _ in columns], [list(row) for row in rows]

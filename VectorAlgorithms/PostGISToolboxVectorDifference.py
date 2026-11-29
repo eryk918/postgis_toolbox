@@ -38,8 +38,8 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
         diff_layer = self.get_postgis_layer(
             parameters, self.INPUT_DIFF, context, connection)
         source, geom_column = self.input_source(input_layer)
-        diff_schema, diff_table, diff_geom_column = \
-            self.layer_table(diff_layer)
+        diff_source, diff_geom_column = self.input_source(
+            diff_layer, False)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, input_layer)
         single = self.parameterAsBool(parameters, self.SINGLE, context)
@@ -51,7 +51,7 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
             return {}
         self.execute_sql(connection, self.generate_difference_query(
             out_schema, out_table, source, geom_column, columns,
-            diff_schema, diff_table, diff_geom_column,
+            diff_source, diff_geom_column,
             input_layer.crs().postgisSrid(),
             diff_layer.crs().postgisSrid(),
             self.output_geometry_type(input_layer, single), single),
@@ -73,8 +73,8 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
 
     def generate_difference_query(
             self, out_schema: str, out_table: str, source: str,
-            geom_column: str, columns: List[str], diff_schema: str,
-            diff_table: str, diff_geom_column: str, srid: int,
+            geom_column: str, columns: List[str], diff_source: str,
+            diff_geom_column: str, srid: int,
             diff_srid: int, out_geom_type: str, single: bool) -> str:
         input_geom = f'g1.{quote_identifier(geom_column)}'
         diff_geom = 'g2."geom"'
@@ -88,7 +88,7 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
                 WITH union_geom AS (
                     SELECT ST_Union({quote_identifier(diff_geom_column)})
                         AS "geom"
-                    FROM {qualified_name(diff_schema, diff_table)}
+                    FROM {diff_source} AS diff_table
                 )
                 SELECT {select_columns('g1', columns)}
                     ({difference})::geometry({out_geom_type}, {srid})

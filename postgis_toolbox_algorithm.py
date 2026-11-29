@@ -11,7 +11,8 @@ from qgis.core import QgsProcessingAlgorithm, QgsProcessingException, \
     QgsProcessingFeedback, QgsProviderConnectionException, \
     QgsAbstractDatabaseProviderConnection, \
     QgsDataSourceUri, QgsVectorLayer, QgsRasterLayer, QgsMapLayer, \
-    QgsWkbTypes, QgsFeatureRequest, Qgis
+    QgsWkbTypes, QgsFeatureRequest, Qgis, \
+    QgsProcessingParameterVectorLayer, QgsProcessingParameterMultipleLayers
 
 from .utils import tr, get_plugin_object, remove_unsupported_chars, \
     PROCESSING_LAYERS_GROUP, quote_identifier, quote_literal, qualified_name, \
@@ -20,6 +21,8 @@ from .utils import tr, get_plugin_object, remove_unsupported_chars, \
 
 OVERVIEW_LEVELS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]
 POSTGIS_DOCS_URL = 'https://postgis.net/docs/{0}.html'
+VECTOR_PARAMETERS = (QgsProcessingParameterVectorLayer,
+                     QgsProcessingParameterMultipleLayers)
 
 
 def select_columns(alias: str, columns: List[str]) -> str:
@@ -54,6 +57,10 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
                 'With Selected features only checked, only the features '
                 'selected in the input layer are processed. The layer needs '
                 'a primary key for that.'))
+        if any(isinstance(definition, VECTOR_PARAMETERS)
+               for definition in self.parameterDefinitions()):
+            paragraphs.append(tr(
+                'A filter set on a vector input layer is respected.'))
         if self.TABLE_OUTPUT:
             paragraphs.append(tr(
                 'The result is saved as a new table in the chosen schema of '
@@ -125,12 +132,19 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
             return str(value)
         return quote_literal(str(value))
 
-    def input_source(self, layer: QgsMapLayer) -> Tuple[str, str]:
+    def input_source(self, layer: QgsMapLayer,
+                     selected: bool = True) -> Tuple[str, str]:
         schema, table, geom_column = self.layer_table(layer)
         source = qualified_name(schema, table)
-        selection = self.selection_filters.get(layer.id())
+        layer_filter = QgsDataSourceUri(layer.source()).sql()
+        conditions = [f'({layer_filter})'] if layer_filter else []
+        selection = self.selection_filters.get(layer.id()) if selected \
+            else None
         if selection:
-            source = f'(SELECT * FROM {source} WHERE {selection})'
+            conditions.append(selection)
+        if conditions:
+            source = f'(SELECT * FROM {source} ' \
+                     f'WHERE {" AND ".join(conditions)})'
         return source, geom_column
 
     def add_connection_parameter(self) -> None:

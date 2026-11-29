@@ -65,18 +65,18 @@ class PostGISToolboxVectorVoronoi(PostGISToolboxAlgorithm):
             self, out_schema: str, out_table: str, source: str,
             geom_column: str, tolerance: float, buffer_size: float,
             srid: int) -> str:
-        extent = f'ST_Expand(points.geom, {buffer_size})' \
+        points = f'ST_Collect({quote_identifier(geom_column)})'
+        extent = f'ST_Expand({points}, {buffer_size})' \
             if buffer_size > 0 else 'NULL::geometry'
         return f'''
             CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                WITH points AS (
-                    SELECT ST_Collect({quote_identifier(geom_column)}) AS geom
-                    FROM {source} AS source_table
-                )
                 SELECT row_number() OVER () AS "id",
-                    (ST_Dump(ST_VoronoiPolygons(points.geom, {tolerance},
-                        {extent}))).geom::geometry(POLYGON, {srid}) AS "geom"
-                FROM points
+                    cells.geom::geometry(POLYGON, {srid}) AS "geom"
+                FROM (
+                    SELECT (ST_Dump(ST_VoronoiPolygons({points}, {tolerance},
+                        {extent}))).geom AS geom
+                    FROM {source} AS source_table
+                ) AS cells
             );
         '''
 

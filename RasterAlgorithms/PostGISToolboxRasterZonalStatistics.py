@@ -41,7 +41,8 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
         zone_layer = self.get_postgis_layer(
             parameters, self.ZONES, context, connection)
         schema, table, rast_column = self.layer_table(raster_layer)
-        zone_schema, zone_table, geom_column = self.layer_table(zone_layer)
+        zone_source, geom_column = self.input_source(
+            zone_layer, False)
         band = self.parameterAsInt(parameters, self.BAND, context)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, zone_layer)
@@ -53,7 +54,7 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
             return {}
         self.execute_sql(connection, self.generate_zonal_query(
             out_schema, out_table, schema, table, rast_column, band,
-            zone_schema, zone_table, geom_column, columns,
+            zone_source, geom_column, columns,
             zone_layer.crs().postgisSrid(),
             raster_layer.crs().postgisSrid()), feedback)
         feedback.setProgress(80)
@@ -73,7 +74,7 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
 
     def generate_zonal_query(
             self, out_schema: str, out_table: str, schema: str, table: str,
-            rast_column: str, band: int, zone_schema: str, zone_table: str,
+            rast_column: str, band: int, zone_source: str,
             geom_column: str, columns: List[str], zone_srid: int,
             raster_srid: int) -> str:
         zone_geometry = 'zones.geom'
@@ -88,7 +89,7 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
                     SELECT row_number() OVER () AS zone_id,
                         {select_columns('zone_table', columns)}
                         zone_table.{quote_identifier(geom_column)} AS geom
-                    FROM {qualified_name(zone_schema, zone_table)}
+                    FROM {zone_source}
                         AS zone_table
                 ),
                 stats AS (

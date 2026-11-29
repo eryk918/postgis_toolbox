@@ -38,6 +38,10 @@ class PrivilegesDialog(QDialog, FORM_CLASS):
             QDialogButtonBox.StandardButton.Apply).clicked.connect(
             self.apply_requested)
 
+    def set_bulk(self) -> None:
+        self.scope_groupbox.setEnabled(False)
+        self.owner_cbbx.setEnabled(False)
+
     def schema_scope(self) -> bool:
         return self.schema_radio.isChecked()
 

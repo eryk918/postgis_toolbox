@@ -40,8 +40,8 @@ class PostGISToolboxVectorIntersects(PostGISToolboxAlgorithm):
         mask_layer = self.get_postgis_layer(
             parameters, self.INPUT_MASK, context, connection)
         source, geom_column = self.input_source(input_layer)
-        mask_schema, mask_table, mask_geom_column = \
-            self.layer_table(mask_layer)
+        mask_source, mask_geom_column = self.input_source(
+            mask_layer, False)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, input_layer)
         srid = input_layer.crs().postgisSrid()
@@ -56,7 +56,7 @@ class PostGISToolboxVectorIntersects(PostGISToolboxAlgorithm):
             return {}
         self.execute_sql(connection, self.generate_intersect_query(
             out_schema, out_table, source, geom_column, columns,
-            mask_schema, mask_table, mask_geom_column,
+            mask_source, mask_geom_column,
             srid if transform else 0), feedback)
         feedback.setProgress(80)
         self.create_geometry_index(connection, out_schema, out_table, feedback)
@@ -81,8 +81,8 @@ class PostGISToolboxVectorIntersects(PostGISToolboxAlgorithm):
 
     def generate_intersect_query(
             self, out_schema: str, out_table: str, source: str,
-            geom_column: str, columns: List[str], mask_schema: str,
-            mask_table: str, mask_geom_column: str,
+            geom_column: str, columns: List[str], mask_source: str,
+            mask_geom_column: str,
             transform_srid: int) -> str:
         input_geom = f'input_table.{quote_identifier(geom_column)}'
         mask_geom = f'mask_table.{quote_identifier(mask_geom_column)}'
@@ -93,7 +93,7 @@ class PostGISToolboxVectorIntersects(PostGISToolboxAlgorithm):
                 SELECT {select_columns('input_table', columns)}
                     ST_Intersection({input_geom}, {mask_geom}) AS "geom"
                 FROM {source} AS input_table
-                JOIN {qualified_name(mask_schema, mask_table)} AS mask_table
+                JOIN {mask_source} AS mask_table
                 ON ST_Intersects({input_geom}, {mask_geom})
             );
         '''

@@ -81,7 +81,7 @@
        <bool>true</bool>
       </property>
       <property name="selectionMode">
-       <enum>QAbstractItemView::SingleSelection</enum>
+       <enum>QAbstractItemView::ExtendedSelection</enum>
       </property>
       <property name="selectionBehavior">
        <enum>QAbstractItemView::SelectRows</enum>
@@ -126,32 +126,67 @@
        </property>
       </column>
      </widget>
-     <widget class="QGroupBox" name="details_groupbox">
-      <property name="title">
-       <string>Details</string>
+     <widget class="QTabWidget" name="details_tabs">
+      <property name="currentIndex">
+       <number>0</number>
       </property>
-      <layout class="QVBoxLayout" name="details_layout">
-       <item>
-        <widget class="QTreeWidget" name="details_tree">
-         <property name="alternatingRowColors">
-          <bool>true</bool>
-         </property>
-         <attribute name="headerStretchLastSection">
-          <bool>true</bool>
-         </attribute>
-         <column>
-          <property name="text">
-           <string>Property</string>
+      <widget class="QWidget" name="details_tab">
+       <attribute name="title">
+        <string>Details</string>
+       </attribute>
+       <layout class="QVBoxLayout" name="details_layout">
+        <item>
+         <widget class="QTreeWidget" name="details_tree">
+          <property name="alternatingRowColors">
+           <bool>true</bool>
           </property>
-         </column>
-         <column>
+          <attribute name="headerStretchLastSection">
+           <bool>true</bool>
+          </attribute>
+          <column>
+           <property name="text">
+            <string>Property</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Value</string>
+           </property>
+          </column>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="preview_tab">
+       <attribute name="title">
+        <string>Data</string>
+       </attribute>
+       <layout class="QVBoxLayout" name="preview_layout">
+        <item>
+         <widget class="QLabel" name="preview_label">
           <property name="text">
-           <string>Value</string>
+           <string notr="true"/>
           </property>
-         </column>
-        </widget>
-       </item>
-      </layout>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QTableWidget" name="preview_table">
+          <property name="editTriggers">
+           <set>QAbstractItemView::NoEditTriggers</set>
+          </property>
+          <property name="alternatingRowColors">
+           <bool>true</bool>
+          </property>
+          <property name="selectionBehavior">
+           <enum>QAbstractItemView::SelectItems</enum>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
      </widget>
     </widget>
    </item>

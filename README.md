@@ -29,7 +29,10 @@ in the database, QGIS just drives.
 * **Table registry** – every table, view and raster of the active database in
   one list with type, geometry, SRID and index size. The combo next to the
   search box narrows the list to vector data, raster data, plain tables or
-  views, and the search then works inside that choice. Click one and you get its size, last
+  views, and the search then works inside that choice. Select several
+  with Ctrl or Shift to add, drop, vacuum, move or grant in one go. The
+  "Data" tab previews the first 100 rows, "Edit columns" adds, changes
+  and drops columns. Click one and you get its size, last
   vacuum, owner, privileges, comments, columns, keys, indexes, raster
   resolution and overviews. Double-click to add it to the project or drag it
   onto the map. From there you can export it (the QGIS save-as dialogs),
@@ -64,7 +67,8 @@ in the database, QGIS just drives.
   analysis (slope, aspect, hillshade), raster to polygons, zonal statistics.
 
 Results can be loaded back into the project right away. Vector algorithms
-can run on selected features only (the layer needs a primary key). Every
+can run on selected features only (the layer needs a primary key) and
+respect a filter set on the layer. Every
 algorithm has a description in the help panel, a Help button that opens the
 PostGIS docs, and writes each SQL statement to its log before running it,
 so you can copy the query to the editor.

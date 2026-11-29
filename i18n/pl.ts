@@ -605,7 +605,7 @@ Czy chcesz kontynuować?</translation>
     <message>
         <location filename="../VectorAlgorithms/PostGISToolboxVectorGeneraterPolygonByPoints.py" line="59"/>
         <source>Concavity ratio</source>
-        <translation type="unfinished">Stopień wklęsłości</translation>
+        <translation>Współczynnik wklęsłości</translation>
     </message>
     <message>
         <source>Database connection</source>
@@ -620,28 +620,28 @@ Czy chcesz kontynuować?</translation>
         <translation>Nie wybrano połączenia z bazą danych.</translation>
     </message>
     <message>
-        <source>Table "{0}"."{1}" already exists.</source>
-        <translation>Tabela "{0}"."{1}" już istnieje.</translation>
+        <source>Table &quot;{0}&quot;.&quot;{1}&quot; already exists.</source>
+        <translation>Tabela &quot;{0}&quot;.&quot;{1}&quot; już istnieje.</translation>
     </message>
     <message>
-        <source>Layer "{0}" is not a PostGIS layer.</source>
-        <translation>Warstwa "{0}" nie jest warstwą PostGIS.</translation>
+        <source>Layer &quot;{0}&quot; is not a PostGIS layer.</source>
+        <translation>Warstwa &quot;{0}&quot; nie jest warstwą PostGIS.</translation>
     </message>
     <message>
-        <source>Layer "{0}" is not stored in the selected database.</source>
-        <translation>Warstwa "{0}" nie znajduje się w wybranej bazie danych.</translation>
+        <source>Layer &quot;{0}&quot; is not stored in the selected database.</source>
+        <translation>Warstwa &quot;{0}&quot; nie znajduje się w wybranej bazie danych.</translation>
     </message>
     <message>
-        <source>Output layer "{0}" is not valid.</source>
-        <translation>Warstwa wynikowa "{0}" jest nieprawidłowa.</translation>
+        <source>Output layer &quot;{0}&quot; is not valid.</source>
+        <translation>Warstwa wynikowa &quot;{0}&quot; jest nieprawidłowa.</translation>
     </message>
     <message>
         <source>Input layers must have the same geometry type.</source>
         <translation>Warstwy wejściowe muszą mieć ten sam typ geometrii.</translation>
     </message>
     <message>
-        <source>Mask layer "{0}" has no geometry.</source>
-        <translation>Warstwa maski "{0}" nie ma geometrii.</translation>
+        <source>Mask layer &quot;{0}&quot; has no geometry.</source>
+        <translation>Warstwa maski &quot;{0}&quot; nie ma geometrii.</translation>
     </message>
     <message>
         <source>Output CRS has no SRID known to PostGIS.</source>
@@ -913,11 +913,11 @@ Czy chcesz kontynuować?</translation>
     </message>
     <message>
         <source>Failed to load the layer &quot;{0}&quot;.</source>
-        <translation>Nie udało się wczytać warstwy "{0}".</translation>
+        <translation>Nie udało się wczytać warstwy &quot;{0}&quot;.</translation>
     </message>
     <message>
         <source>Enter a new name for &quot;{0}&quot;</source>
-        <translation>Podaj nową nazwę dla "{0}"</translation>
+        <translation>Podaj nową nazwę dla &quot;{0}&quot;</translation>
     </message>
     <message>
         <source>Table name...</source>
@@ -935,7 +935,7 @@ Tej operacji nie można cofnąć.</translation>
     </message>
     <message>
         <source>Successfully dropped &quot;{0}&quot;.</source>
-        <translation>Pomyślnie usunięto "{0}".</translation>
+        <translation>Pomyślnie usunięto &quot;{0}&quot;.</translation>
     </message>
     <message>
         <source>An error occurred while dropping the table.</source>
@@ -1376,8 +1376,8 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Najpierw połącz się z serwerem.</translation>
     </message>
     <message>
-        <source>Copied "{0}" to {1} as {2}.{3}.</source>
-        <translation>Skopiowano "{0}" do {1} jako {2}.{3}.</translation>
+        <source>Copied &quot;{0}&quot; to {1} as {2}.{3}.</source>
+        <translation>Skopiowano &quot;{0}&quot; do {1} jako {2}.{3}.</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1388,20 +1388,20 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Kopiuj do innej bazy...</translation>
     </message>
     <message>
-        <source>Copying "{0}" to {1}</source>
-        <translation>Kopiowanie "{0}" do {1}</translation>
+        <source>Copying &quot;{0}&quot; to {1}</source>
+        <translation>Kopiowanie &quot;{0}&quot; do {1}</translation>
     </message>
     <message>
         <source>Degrees</source>
         <translation>Stopnie</translation>
     </message>
     <message>
-        <source>Delete the project "{0}" from the database?</source>
-        <translation>Usunąć projekt "{0}" z bazy danych?</translation>
+        <source>Delete the project &quot;{0}&quot; from the database?</source>
+        <translation>Usunąć projekt &quot;{0}&quot; z bazy danych?</translation>
     </message>
     <message>
-        <source>Delete the style "{0}"?</source>
-        <translation>Usunąć styl "{0}"?</translation>
+        <source>Delete the style &quot;{0}&quot;?</source>
+        <translation>Usunąć styl &quot;{0}&quot;?</translation>
     </message>
     <message>
         <source>Deleting the project failed.</source>
@@ -1472,16 +1472,16 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Nie wybrano warstwy</translation>
     </message>
     <message>
-        <source>No projects are stored in this schema yet. "Save current project" creates the qgis_projects table.</source>
-        <translation>W tym schemacie nie ma jeszcze projektów. "Zapisz bieżący projekt" utworzy tabelę qgis_projects.</translation>
+        <source>No projects are stored in this schema yet. &quot;Save current project&quot; creates the qgis_projects table.</source>
+        <translation>W tym schemacie nie ma jeszcze projektów. &quot;Zapisz bieżący projekt&quot; utworzy tabelę qgis_projects.</translation>
     </message>
     <message>
         <source>This QGIS build has no PostgreSQL project storage.</source>
         <translation>Ta wersja QGIS nie obsługuje projektów w PostgreSQL.</translation>
     </message>
     <message>
-        <source>Opening the project "{0}" failed.</source>
-        <translation>Otwarcie projektu "{0}" nie powiodło się.</translation>
+        <source>Opening the project &quot;{0}&quot; failed.</source>
+        <translation>Otwarcie projektu &quot;{0}&quot; nie powiodło się.</translation>
     </message>
     <message>
         <source>Percent</source>
@@ -1504,16 +1504,16 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Zachowaj topologię</translation>
     </message>
     <message>
-        <source>Privileges in schema "{0}" updated.</source>
-        <translation>Zaktualizowano uprawnienia w schemacie "{0}".</translation>
+        <source>Privileges in schema &quot;{0}&quot; updated.</source>
+        <translation>Zaktualizowano uprawnienia w schemacie &quot;{0}&quot;.</translation>
     </message>
     <message>
-        <source>Project "{0}" already exists. Overwrite it?</source>
-        <translation>Projekt "{0}" już istnieje. Nadpisać go?</translation>
+        <source>Project &quot;{0}&quot; already exists. Overwrite it?</source>
+        <translation>Projekt &quot;{0}&quot; już istnieje. Nadpisać go?</translation>
     </message>
     <message>
-        <source>Project "{0}" saved to the database.</source>
-        <translation>Projekt "{0}" zapisano w bazie danych.</translation>
+        <source>Project &quot;{0}&quot; saved to the database.</source>
+        <translation>Projekt &quot;{0}&quot; zapisano w bazie danych.</translation>
     </message>
     <message>
         <source>Projects in database</source>
@@ -1587,9 +1587,9 @@ Jej otwarta transakcja zostanie wycofana.</translation>
     </message>
     <message>
         <source>The current project has unsaved changes.
-Open "{0}" anyway?</source>
+Open &quot;{0}&quot; anyway?</source>
         <translation>Bieżący projekt ma niezapisane zmiany.
-Mimo to otworzyć "{0}"?</translation>
+Mimo to otworzyć &quot;{0}&quot;?</translation>
     </message>
     <message>
         <source>The target is the same as the source table.</source>
@@ -1609,7 +1609,7 @@ Mimo to otworzyć "{0}"?</translation>
     </message>
     <message>
         <source>Voronoi polygons</source>
-        <translation>Poligony Voronoi</translation>
+        <translation>Poligony Voronoi&apos;a</translation>
     </message>
     <message>
         <source>Yes</source>
@@ -1761,7 +1761,7 @@ Mimo to otworzyć "{0}"?</translation>
     </message>
     <message>
         <source>Creates Voronoi polygons around points.</source>
-        <translation>Tworzy poligony Voronoi wokół punktów.</translation>
+        <translation>Tworzy poligony Voronoi&apos;a wokół punktów.</translation>
     </message>
     <message>
         <source>Creates a polygon around every point of the input layer with ST_VoronoiPolygons; each polygon covers the area closer to its point than to any other. Points closer together than the snapping tolerance are treated as one. The diagram can be extended beyond the extent of the points by a distance in layer units. The result has only an id column.</source>
@@ -1890,12 +1890,12 @@ Ctrl+klik łączy z ostatnio używaną bazą</translation>
         <translation>Tylko zaznaczone obiekty</translation>
     </message>
     <message>
-        <source>Layer "{0}" has no selected features.</source>
-        <translation>Warstwa "{0}" nie ma zaznaczonych obiektów.</translation>
+        <source>Layer &quot;{0}&quot; has no selected features.</source>
+        <translation>Warstwa &quot;{0}&quot; nie ma zaznaczonych obiektów.</translation>
     </message>
     <message>
-        <source>Layer "{0}" has no primary key, so its selection cannot be used.</source>
-        <translation>Warstwa "{0}" nie ma klucza głównego, więc nie można użyć jej zaznaczenia.</translation>
+        <source>Layer &quot;{0}&quot; has no primary key, so its selection cannot be used.</source>
+        <translation>Warstwa &quot;{0}&quot; nie ma klucza głównego, więc nie można użyć jej zaznaczenia.</translation>
     </message>
     <message>
         <source>With Selected features only checked, only the features selected in the input layer are processed. The layer needs a primary key for that.</source>
@@ -1936,6 +1936,134 @@ Ctrl+klik łączy z ostatnio używaną bazą</translation>
     <message>
         <source>Views</source>
         <translation>Widoki</translation>
+    </message>
+    <message>
+        <source>A filter set on a vector input layer is respected.</source>
+        <translation>Filtr ustawiony na wektorowej warstwie wejściowej jest uwzględniany.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Dodaj</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Zapisz</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Kolumna</translation>
+    </message>
+    <message>
+        <source>Column "{0}" already exists.</source>
+        <translation>Kolumna "{0}" już istnieje.</translation>
+    </message>
+    <message>
+        <source>The column type is not valid.</source>
+        <translation>Typ kolumny jest niepoprawny.</translation>
+    </message>
+    <message>
+        <source>Adding the column failed. The SQL log has the details.</source>
+        <translation>Nie udało się dodać kolumny. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Changing the column failed. The SQL log has the details.</source>
+        <translation>Nie udało się zmienić kolumny. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Dropping the column failed. The SQL log has the details.</source>
+        <translation>Nie udało się usunąć kolumny. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Drop the column "{0}" with all its data?
+This cannot be undone.</source>
+        <translation>Usunąć kolumnę "{0}" razem z danymi?
+Tej operacji nie można cofnąć.</translation>
+    </message>
+    <message>
+        <source>Edit columns...</source>
+        <translation>Edytuj kolumny...</translation>
+    </message>
+    <message>
+        <source>Selected objects</source>
+        <translation>Zaznaczone obiekty</translation>
+    </message>
+    <message>
+        <source>{0} selected objects</source>
+        <translation>Zaznaczone obiekty: {0}</translation>
+    </message>
+    <message>
+        <source>and {0} more</source>
+        <translation>i {0} więcej</translation>
+    </message>
+    <message>
+        <source>Dropped {0} objects.</source>
+        <translation>Usunięto obiekty: {0}.</translation>
+    </message>
+    <message>
+        <source>Failed for {0} of {1}: {2}</source>
+        <translation>Niepowodzenie dla {0} z {1}: {2}</translation>
+    </message>
+    <message>
+        <source>Move to schema...</source>
+        <translation>Przenieś do schematu...</translation>
+    </message>
+    <message>
+        <source>Move {0} objects to schema</source>
+        <translation>Przenieś obiekty ({0}) do schematu</translation>
+    </message>
+    <message>
+        <source>Moved {0} objects to schema "{1}".</source>
+        <translation>Przeniesiono obiekty ({0}) do schematu "{1}".</translation>
+    </message>
+    <message>
+        <source>None of the selected objects can be vacuumed.</source>
+        <translation>Żaden z zaznaczonych obiektów nie obsługuje vacuum.</translation>
+    </message>
+    <message>
+        <source>Vacuum and analyze of {0} tables</source>
+        <translation>Vacuum i analyze tabel: {0}</translation>
+    </message>
+    <message>
+        <source>Vacuum and analyze of {0} tables finished.</source>
+        <translation>Zakończono vacuum i analyze tabel: {0}.</translation>
+    </message>
+    <message>
+        <source>Privileges of {0} objects updated.</source>
+        <translation>Zaktualizowano uprawnienia obiektów: {0}.</translation>
+    </message>
+    <message>
+        <source>Select one table to preview its data.</source>
+        <translation>Zaznacz jedną tabelę, aby zobaczyć jej dane.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Wczytywanie...</translation>
+    </message>
+    <message>
+        <source>Loading data of "{0}"</source>
+        <translation>Wczytywanie danych "{0}"</translation>
+    </message>
+    <message>
+        <source>Loading the data failed.</source>
+        <translation>Nie udało się wczytać danych.</translation>
+    </message>
+    <message>
+        <source>First {0} rows.</source>
+        <translation>Pierwsze {0} wierszy.</translation>
+    </message>
+    <message>
+        <source>All rows: {0}.</source>
+        <translation>Wszystkie wiersze: {0}.</translation>
+    </message>
+    <message>
+        <source>The raster column cannot be dropped here. Drop the whole table instead.</source>
+        <translation>Kolumny rastra nie można tutaj usunąć. Usuń całą tabelę.</translation>
+    </message>
+    <message>
+        <source>"{0}" is a geometry column. Dropping it deletes every geometry in the table.
+Are you sure?</source>
+        <translation>"{0}" to kolumna geometrii. Jej usunięcie skasuje wszystkie geometrie w tabeli.
+Na pewno?</translation>
     </message>
 </context>
 <context>
@@ -2243,6 +2371,10 @@ Ctrl+klik łączy z ostatnio używaną bazą</translation>
     <message>
         <source>Index size</source>
         <translation>Rozmiar indeksów</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>Dane</translation>
     </message>
 </context>
 <context>
@@ -2568,6 +2700,76 @@ Ctrl+klik łączy z ostatnio używaną bazą</translation>
     <message>
         <source>Delete</source>
         <translation>Usuń</translation>
+    </message>
+</context>
+<context>
+    <name>columns_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Columns</source>
+        <translation>PostGIS Toolbox - Kolumny</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Obiekt</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Not null</source>
+        <translation>Wymagana</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Wartość domyślna</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Dodaj...</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Edytuj...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Usuń</translation>
+    </message>
+</context>
+<context>
+    <name>column_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Column</source>
+        <translation>PostGIS Toolbox - Kolumna</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Kolumna</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Wartość domyślna</translation>
+    </message>
+    <message>
+        <source>Number, text or SQL expression such as now()</source>
+        <translation>Liczba, tekst lub wyrażenie SQL, np. now()</translation>
+    </message>
+    <message>
+        <source>Not null</source>
+        <translation>Wymagana</translation>
     </message>
 </context>
 </TS>

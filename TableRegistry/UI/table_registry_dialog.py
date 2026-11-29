@@ -3,6 +3,7 @@ import os
 from typing import Dict, List, Optional, Tuple
 
 from qgis.PyQt import uic
+from qgis.PyQt.QtGui import QPalette
 from qgis.PyQt.QtWidgets import QDialog, QTableWidgetItem, QTreeWidgetItem, \
     QHeaderView, QMenu
 
@@ -25,6 +26,7 @@ KIND_LABELS = {
 }
 
 DETAIL_LABELS = {
+    'selection': 'Selected objects',
     'comment': 'Comment',
     'rows': 'Estimated rows',
     'exact_rows': 'Row count',
@@ -75,6 +77,7 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
         self.setupUi(self)
         self.registry = registry
         self.busy = False
+        self.preview_key = None
         repair_dialog(self, 'table_registry.svg')
         self.progress_label.hide()
         self.progress_bar.hide()
@@ -109,6 +112,7 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
         self.tables_table.customContextMenuRequested.connect(
             self.show_context_menu)
         self.tables_table.delete_requested.connect(self.delete_btn.click)
+        self.details_tabs.currentChanged.connect(self.update_preview)
         self.selection_changed()
 
     def fill_tables(self, tables: List[TableInfo]) -> None:
@@ -133,6 +137,7 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
         self.tables_table.sortItems(0)
         self.apply_filter()
         self.details_tree.clear()
+        self.preview_key = None
         self.selection_changed()
 
     def geometry_label(self, info: TableInfo) -> str:
@@ -176,27 +181,78 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
                 or pattern in f'{schema}.{name}')
             self.tables_table.setRowHidden(row, not visible)
         selected = self.tables_table.selectionModel().selectedRows()
-        if selected and self.tables_table.isRowHidden(selected[0].row()):
+        if any(self.tables_table.isRowHidden(index.row())
+               for index in selected):
             self.tables_table.clearSelection()
 
+    def selected_tables(self) -> List[TableInfo]:
+        rows = sorted(index.row() for index
+                      in self.tables_table.selectionModel().selectedRows())
+        return [self.tables_table.item(row, 0).data(Qt.ItemDataRole.UserRole)
+                for row in rows if not self.tables_table.isRowHidden(row)]
+
     def selected_table(self) -> Optional[TableInfo]:
-        rows = self.tables_table.selectionModel().selectedRows()
-        if not rows:
-            return None
-        item = self.tables_table.item(rows[0].row(), 0)
-        return item.data(Qt.ItemDataRole.UserRole) if item else None
+        infos = self.selected_tables()
+        return infos[0] if len(infos) == 1 else None
 
     def selection_changed(self) -> None:
-        info = self.selected_table()
-        selected = info is not None
-        for button in (self.add_layer_btn, self.export_btn, self.rename_btn,
-                       self.delete_btn, self.privileges_btn, self.tools_btn):
-            button.setEnabled(selected and not self.busy)
+        infos = self.selected_tables()
+        single = len(infos) == 1
+        for button in (self.add_layer_btn, self.delete_btn,
+                       self.privileges_btn, self.tools_btn):
+            button.setEnabled(bool(infos) and not self.busy)
+        for button in (self.export_btn, self.rename_btn):
+            button.setEnabled(single and not self.busy)
         self.details_tree.clear()
-        if selected:
-            self.registry.show_details(info)
-            self.tools_menu.clear()
-            self.fill_tools_menu(self.tools_menu, info)
+        self.tools_menu.clear()
+        if single:
+            self.registry.show_details(infos[0])
+            self.fill_tools_menu(self.tools_menu, infos[0])
+        elif infos:
+            self.fill_details({'selection': [('', str(len(infos)))]})
+            self.fill_bulk_menu(self.tools_menu)
+        self.update_preview()
+
+    def update_preview(self, *args) -> None:
+        if self.details_tabs.currentWidget() is not self.preview_tab:
+            return
+        info = self.selected_table()
+        if info is None:
+            self.clear_preview(tr('Select one table to preview its data.'))
+            return
+        if self.busy or self.preview_key == (info.schema, info.name):
+            return
+        self.registry.show_preview(info)
+
+    def clear_preview(self, text: str) -> None:
+        self.preview_key = None
+        self.preview_label.setText(text)
+        self.preview_table.setRowCount(0)
+        self.preview_table.setColumnCount(0)
+
+    def start_preview(self, info: TableInfo) -> None:
+        self.clear_preview(tr('Loading...'))
+        self.preview_key = (info.schema, info.name)
+
+    def fill_preview(self, columns: List[str], rows: list,
+                     limit: int) -> None:
+        table = self.preview_table
+        table.setColumnCount(len(columns))
+        table.setHorizontalHeaderLabels(columns)
+        table.setRowCount(len(rows))
+        null_color = self.palette().color(
+            QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+        for row, values in enumerate(rows):
+            for column, value in enumerate(values):
+                item = QTableWidgetItem('NULL' if value is None
+                                        else str(value))
+                if value is None:
+                    item.setForeground(null_color)
+                table.setItem(row, column, item)
+        table.resizeColumnsToContents()
+        self.preview_label.setText(
+            tr('First {0} rows.').format(limit) if len(rows) >= limit
+            else tr('All rows: {0}.').format(len(rows)))
 
     def set_busy(self, busy: bool, text: str = '') -> None:
         self.busy = busy
@@ -215,6 +271,7 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
                 if self.tables_table.isRowHidden(row):
                     self.filter_lineedit.clearValue()
                     self.kind_cbbx.setCurrentIndex(0)
+                self.tables_table.clearSelection()
                 self.tables_table.selectRow(row)
                 self.tables_table.scrollToItem(
                     self.tables_table.item(row, 0))
@@ -232,21 +289,32 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
         item = self.tables_table.itemAt(pos)
         if item is None or self.busy:
             return
-        self.tables_table.selectRow(item.row())
-        info = self.selected_table()
-        if info is None:
+        if not item.isSelected():
+            self.tables_table.clearSelection()
+            self.tables_table.selectRow(item.row())
+        infos = self.selected_tables()
+        if not infos:
             return
         registry = self.registry
         menu = QMenu(self)
         menu.addAction(tr('Add to project'), registry.add_layer)
-        menu.addAction(tr('Export...'), registry.export_table)
-        menu.addSeparator()
-        menu.addAction(tr('Rename...'), registry.rename_table)
+        if len(infos) == 1:
+            menu.addAction(tr('Export...'), registry.export_table)
+            menu.addSeparator()
+            menu.addAction(tr('Rename...'), registry.rename_table)
         menu.addAction(tr('Delete'), registry.delete_table)
         menu.addAction(tr('Privileges...'), registry.edit_privileges)
         menu.addSeparator()
-        self.fill_tools_menu(menu, info)
+        if len(infos) == 1:
+            self.fill_tools_menu(menu, infos[0])
+        else:
+            self.fill_bulk_menu(menu)
         menu.exec(self.tables_table.viewport().mapToGlobal(pos))
+
+    def fill_bulk_menu(self, menu: QMenu) -> None:
+        registry = self.registry
+        menu.addAction(tr('Vacuum and analyze'), registry.bulk_vacuum)
+        menu.addAction(tr('Move to schema...'), registry.bulk_move)
 
     def fill_tools_menu(self, menu: QMenu, info: TableInfo) -> None:
         registry = self.registry
@@ -268,15 +336,21 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
             menu.addAction(tr('Copy to another database...'),
                            registry.copy_to_database)
         menu.addSeparator()
-        menu.addAction(tr('Edit comment...'), registry.edit_comment)
-        if info.relkind in ('r', 'p', 'v', 'm'):
-            menu.addAction(tr('Copy CREATE statement'), registry.copy_ddl)
-        if info.is_vector() or info.is_raster():
-            menu.addAction(tr('Layer styles...'), registry.manage_styles)
+        self.fill_definition_tools(menu, info)
         if info.is_vector():
             self.fill_vector_tools(menu)
         if info.is_raster():
             self.fill_raster_tools(menu)
+
+    def fill_definition_tools(self, menu: QMenu, info: TableInfo) -> None:
+        registry = self.registry
+        menu.addAction(tr('Edit comment...'), registry.edit_comment)
+        if info.relkind in ('r', 'p'):
+            menu.addAction(tr('Edit columns...'), registry.edit_columns)
+        if info.relkind in ('r', 'p', 'v', 'm'):
+            menu.addAction(tr('Copy CREATE statement'), registry.copy_ddl)
+        if info.is_vector() or info.is_raster():
+            menu.addAction(tr('Layer styles...'), registry.manage_styles)
 
     def fill_vector_tools(self, menu: QMenu) -> None:
         registry = self.registry

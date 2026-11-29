@@ -59,8 +59,8 @@ class PostGISToolboxVectorNearestNeighbor(PostGISToolboxAlgorithm):
         neighbor_layer = self.get_postgis_layer(
             parameters, self.INPUT_NEIGHBOR, context, connection)
         source, geom_column = self.input_source(input_layer)
-        neighbor_schema, neighbor_table, neighbor_geom_column = \
-            self.layer_table(neighbor_layer)
+        neighbor_source, neighbor_geom_column = self.input_source(
+            neighbor_layer, False)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, input_layer)
         min_distance = self.parameterAsDouble(
@@ -81,7 +81,7 @@ class PostGISToolboxVectorNearestNeighbor(PostGISToolboxAlgorithm):
             return {}
         self.execute_sql(connection, self.generate_nearest_neighbor_query(
             out_schema, out_table, source, geom_column, columns,
-            neighbor_schema, neighbor_table, neighbor_geom_column,
+            neighbor_source, neighbor_geom_column,
             input_layer.crs().postgisSrid(),
             neighbor_layer.crs().postgisSrid(),
             self.output_geometry_type(input_layer, single), single,
@@ -113,8 +113,8 @@ class PostGISToolboxVectorNearestNeighbor(PostGISToolboxAlgorithm):
 
     def generate_nearest_neighbor_query(
             self, out_schema: str, out_table: str, source: str,
-            geom_column: str, columns: List[str], neighbor_schema: str,
-            neighbor_table: str, neighbor_geom_column: str, srid: int,
+            geom_column: str, columns: List[str], neighbor_source: str,
+            neighbor_geom_column: str, srid: int,
             neighbor_srid: int, out_geom_type: str, single: bool,
             min_distance: float, max_distance: float, neighbor_count: int,
             neighbor_id: str) -> str:
@@ -145,7 +145,7 @@ class PostGISToolboxVectorNearestNeighbor(PostGISToolboxAlgorithm):
                 FROM {source} AS g1
                 CROSS JOIN LATERAL (
                     SELECT {id_source}{distance} AS dist
-                    FROM {qualified_name(neighbor_schema, neighbor_table)}
+                    FROM {neighbor_source}
                         AS n
                     {where}
                     ORDER BY dist
