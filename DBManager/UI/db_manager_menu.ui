@@ -197,16 +197,9 @@
       </spacer>
      </item>
      <item>
-      <widget class="QPushButton" name="sessions_btn">
+      <widget class="QPushButton" name="tools_btn">
        <property name="text">
-        <string>Sessions...</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="verify_postgis_btn">
-       <property name="text">
-        <string>Verify PostGIS</string>
+        <string>Tools</string>
        </property>
       </widget>
      </item>

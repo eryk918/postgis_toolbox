@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+<g fill="#8496ab" stroke="#415a75" stroke-width="0.7">
+<rect x="8.5" y="1" width="3" height="4" rx="0.6"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(45 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(90 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(135 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(180 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(225 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(270 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(315 10 10)"/>
+</g>
+<path d="M10 3.6 A6.4 6.4 0 1 0 10.01 3.6 Z M10 7.4 A2.6 2.6 0 1 1 9.99 7.4 Z" fill="#8496ab" fill-rule="evenodd" stroke="#415a75" stroke-width="0.7"/>
+<path d="M12.5 21.5 L14 12.5 L22 14.5 L20 22.5 Z" fill="#e08a2e" stroke="#415a75" stroke-width="1.1" stroke-linejoin="round"/>
+<g fill="#ffffff" stroke="#415a75" stroke-width="0.8">
+<rect x="11" y="20" width="3" height="3"/>
+<rect x="12.5" y="11" width="3" height="3"/>
+<rect x="20.5" y="13" width="3" height="3"/>
+<rect x="18.5" y="21" width="3" height="3"/>
+</g>
+</svg>

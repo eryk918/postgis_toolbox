@@ -16,8 +16,12 @@ FORM_CLASS, _ = uic.loadUiType(os.path.join(
 PID_ROLE = Qt.ItemDataRole.UserRole
 OWN_ROLE = Qt.ItemDataRole.UserRole + 1
 QUERY_ROLE = Qt.ItemDataRole.UserRole + 2
-REFRESH_INTERVAL = 5000
 QUERY_PREVIEW_LENGTH = 120
+HISTORY = 120
+GREEN = '#2ea043'
+RED = '#e5534b'
+BLUE = '#6d97c4'
+ORANGE = '#e08a2e'
 
 
 class SessionsDialog(QDialog, FORM_CLASS):
@@ -38,9 +42,15 @@ class SessionsDialog(QDialog, FORM_CLASS):
         self.sessions_table.horizontalHeader().setStretchLastSection(True)
         self.splitter.setStretchFactor(0, 3)
         self.splitter.setStretchFactor(1, 1)
+        self.sessions = []
+        self.activity = []
+        self.setup_charts()
+        self.scope_cbbx.addItem(tr('Whole server'), None)
+        self.scope_cbbx.currentIndexChanged.connect(self.update_charts)
         self.timer = QTimer(self)
-        self.timer.setInterval(REFRESH_INTERVAL)
+        self.timer.setInterval(self.interval_spin.value() * 1000)
         self.timer.timeout.connect(self.refresh_requested)
+        self.interval_spin.valueChanged.connect(self.interval_changed)
         self.auto_chkbox.toggled.connect(self.toggle_timer)
         self.active_chkbox.toggled.connect(self.apply_filter)
         self.refresh_btn.clicked.connect(self.refresh_requested)
@@ -56,11 +66,115 @@ class SessionsDialog(QDialog, FORM_CLASS):
         else:
             self.timer.stop()
 
-    def closeEvent(self, event) -> None:
-        self.timer.stop()
-        super().closeEvent(event)
+    def interval_changed(self, seconds: int) -> None:
+        self.timer.setInterval(seconds * 1000)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if not event.spontaneous():
+            self.toggle_timer(self.auto_chkbox.isChecked())
+
+    def hideEvent(self, event) -> None:
+        if not event.spontaneous():
+            self.timer.stop()
+            self.reset_activity()
+        super().hideEvent(event)
+
+    def setup_charts(self) -> None:
+        waiting = tr('Collecting data...')
+        self.sessions_chart.setup(tr('Sessions'), [
+            (tr('active'), GREEN), (tr('idle'), BLUE),
+            (tr('idle in transaction'), ORANGE), (tr('waiting'), RED)],
+            '', waiting)
+        self.transactions_chart.setup(tr('Transactions per second'), [
+            (tr('committed'), GREEN), (tr('rolled back'), RED)],
+            '/s', waiting)
+        self.read_chart.setup(tr('Rows read per second'), [
+            (tr('scanned'), BLUE), (tr('fetched'), GREEN)], '/s', waiting)
+        self.write_chart.setup(tr('Rows written per second'), [
+            (tr('inserted'), GREEN), (tr('updated'), ORANGE),
+            (tr('deleted'), RED)], '/s', waiting)
+        self.blocks_chart.setup(tr('Blocks per second'), [
+            (tr('from disk'), ORANGE), (tr('from cache'), GREEN)],
+            '/s', waiting)
+        self.temp_chart.setup(tr('Temporary files'), [
+            (tr('written'), RED)], 'B/s', waiting)
+
+    def reset_activity(self) -> None:
+        self.activity = []
+        self.update_charts()
+
+    def session_counts(self) -> dict:
+        counts = {}
+        for session in self.sessions:
+            row = counts.setdefault(session[2] or '', [0, 0, 0, 0])
+            state = session[5] or ''
+            if state == 'active':
+                row[0] += 1
+            elif state == 'idle':
+                row[1] += 1
+            elif state.startswith('idle in transaction'):
+                row[2] += 1
+            if session[8]:
+                row[3] += 1
+        return counts
+
+    def add_activity(self, rows: List[Tuple]) -> None:
+        if not rows:
+            return
+        counters = {row[0]: [float(value) for value in row[1:11]]
+                    for row in rows}
+        self.activity.append(
+            (float(rows[0][11]), counters, self.session_counts()))
+        del self.activity[:-HISTORY]
+        self.fill_scopes(sorted(counters))
+        self.update_charts()
+
+    def fill_scopes(self, names: List[str]) -> None:
+        combo = self.scope_cbbx
+        if [combo.itemText(index)
+                for index in range(1, combo.count())] == names:
+            return
+        current = combo.currentData()
+        combo.blockSignals(True)
+        while combo.count() > 1:
+            combo.removeItem(1)
+        for name in names:
+            combo.addItem(name, name)
+        combo.setCurrentIndex(max(0, combo.findData(current)))
+        combo.blockSignals(False)
+
+    def scope_total(self, values: dict, size: int) -> List[float]:
+        scope = self.scope_cbbx.currentData()
+        total = [0.0] * size
+        for name, row in values.items():
+            if scope is None or name == scope:
+                total = [left + right for left, right in zip(total, row)]
+        return total
+
+    def scope_rates(self, previous: Tuple, current: Tuple) -> List[float]:
+        elapsed = max(current[0] - previous[0], 0.001)
+        changes = {
+            name: [max(0.0, new - old) / elapsed
+                   for new, old in zip(row, previous[1][name])]
+            for name, row in current[1].items() if name in previous[1]}
+        return self.scope_total(changes, 10)
+
+    def update_charts(self) -> None:
+        sessions = [self.scope_total(sample[2], 4)
+                    for sample in self.activity]
+        rates = [self.scope_rates(previous, current) for previous, current
+                 in zip(self.activity, self.activity[1:])]
+        self.sessions_chart.set_samples(sessions, HISTORY)
+        self.transactions_chart.set_samples(
+            [row[0:2] for row in rates], HISTORY)
+        self.read_chart.set_samples([row[2:4] for row in rates], HISTORY)
+        self.write_chart.set_samples([row[4:7] for row in rates], HISTORY)
+        self.blocks_chart.set_samples([row[7:9] for row in rates], HISTORY)
+        self.temp_chart.set_samples([row[9:10] for row in rates], HISTORY)
 
     def fill(self, sessions: List[Tuple]) -> None:
+        self.sessions = sessions
         selected = self.selected_pid()
         self.sessions_table.setSortingEnabled(False)
         self.sessions_table.setRowCount(0)

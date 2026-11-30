@@ -11,7 +11,6 @@ from qgis.PyQt.QtWidgets import QAction, QLabel, QWidget
 from qgis.core import QgsApplication, Qgis
 from qgis.utils import iface
 
-from .CustomQueryBuilder.CustomQueryBuilder import FilteredDBManagerPlugin
 from .DBManager.DBManager import DBManager
 from .ImportRaster.ImportRaster import ImportRaster
 from .ImportVector.ImportVector import ImportVector
@@ -20,9 +19,9 @@ from .SqlLog.SqlLog import SqlLog
 from .TableRegistry.TableRegistry import TableRegistry
 from .postgis_toolbox_provider import PostGISToolboxProvider
 from .utils import tr, plugin_dir, get_active_db_info, plugin_name, \
-    show_error, database_name, save_setting, read_setting, Qt, \
+    show_error, show_warning, database_name, save_setting, read_setting, Qt, \
     get_connection_names, create_connection, connection_for_database, \
-    check_connection
+    check_connection, get_schema_names
 
 cmd_folder = os.path.split(inspect.getfile(inspect.currentframe()))[0]
 
@@ -35,6 +34,7 @@ class PostGISToolboxPlugin(object):
         self.db = None
         self.connection_name = None
         self.db_manager = None
+        self.schema_names = []
         self.actions = []
         self.iface = iface
         self.provider = None
@@ -44,7 +44,7 @@ class PostGISToolboxPlugin(object):
         self.menu = tr(f'&{plugin_name}')
         self.toolbar = self.iface.addToolBar(plugin_name)
         self.toolbar.setObjectName(plugin_name)
-        self.db_manager_plugin = FilteredDBManagerPlugin(self.iface)
+        self.db_manager_plugin = None
         self.table_registry = TableRegistry(self)
         self.db_projects = Projects(self)
         self.sql_log = SqlLog(self)
@@ -98,7 +98,8 @@ class PostGISToolboxPlugin(object):
             parent=self.iface.mainWindow())
 
     def unload(self):
-        self.db_manager_plugin.close()
+        if self.db_manager_plugin is not None:
+            self.db_manager_plugin.close()
         self.table_registry.close()
         self.db_projects.close()
         self.sql_log.close()
@@ -164,7 +165,9 @@ class PostGISToolboxPlugin(object):
         self.import_raster.run()
 
     def run_db_config(self, parent: Optional[QWidget] = None) -> None:
-        self.db_manager = DBManager(self, parent)
+        if self.db_manager is None:
+            self.db_manager = DBManager(self, parent)
+        self.db_manager.dialog_parent = parent
         self.db_manager.run()
 
     def open_db_manager(self) -> None:
@@ -213,9 +216,14 @@ class PostGISToolboxPlugin(object):
             save_setting('last/database', database_name(self.db))
         get_active_db_info(self.db, self.connection_label, True)
         self.disconnect_action.setEnabled(self.db is not None)
-        self.provider.refreshAlgorithms()
+        self.refresh_algorithms()
         self.table_registry.sync_active_db()
         self.db_projects.sync_active_db()
+
+    def refresh_algorithms(self) -> None:
+        self.schema_names = get_schema_names(self.db, True) \
+            if self.db is not None else []
+        self.provider.refreshAlgorithms()
 
     def disconnect_db(self) -> None:
         if not self.db:
@@ -229,11 +237,28 @@ class PostGISToolboxPlugin(object):
             tr('Disconnected from database {0}.').format(db_name),
             Qgis.MessageLevel.Info, 3)
 
+    def query_editor_plugin(self):
+        if self.db_manager_plugin is None:
+            try:
+                from .CustomQueryBuilder.CustomQueryBuilder import \
+                    FilteredDBManagerPlugin
+            except ImportError:
+                return None
+            self.db_manager_plugin = FilteredDBManagerPlugin(self.iface)
+        return self.db_manager_plugin
+
     def run_query_editor(self) -> None:
         if not self.db:
             show_error(
                 iface.mainWindow(),
                 tr('No connection to a PostGIS database.'))
+            return
+        if self.query_editor_plugin() is None:
+            show_warning(
+                iface.mainWindow(),
+                tr('The query editor needs the "DB Manager (community)" '
+                   'plugin, which is no longer installed with QGIS. '
+                   'Install it from the plugin manager and try again.'))
             return
         manager = self.db_manager_plugin.run()
         if not manager.select_connection(self.connection_name):

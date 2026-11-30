@@ -6,8 +6,11 @@ from qgis.core import QgsProcessingParameterMultipleLayers, \
     QgsVectorLayer
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    qualified_name, quote_identifier
 from ..utils import tr
+
+INTEGER_TYPES = {'int2', 'int4', 'int8'}
+NUMERIC_TYPES = INTEGER_TYPES | {'numeric', 'float4', 'float8'}
 
 
 class PostGISToolboxVectorMerge(PostGISToolboxAlgorithm):
@@ -21,11 +24,10 @@ class PostGISToolboxVectorMerge(PostGISToolboxAlgorithm):
         self.add_selected_parameter()
         self.addParameter(QgsProcessingParameterBoolean(
             self.SINGLE, tr('Force output as singlepart'), False))
-        self.add_connection_parameter()
         self.add_output_parameters('merge')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         layers = self.parameterAsLayerList(parameters, self.INPUT, context)
         if not layers:
             raise QgsProcessingException(
@@ -68,10 +70,11 @@ class PostGISToolboxVectorMerge(PostGISToolboxAlgorithm):
             layers: List[QgsVectorLayer], base_srid: int,
             out_geom_type: str, single: bool) -> str:
         selects = []
+        column_types = self.merged_columns(layers)
         for position, layer in enumerate(layers, start=1):
             source, geom_column = self.input_source(layer)
             alias = f'g{position}'
-            columns = [field.name() for field in layer.fields()]
+            columns = self.column_expressions(alias, layer, column_types)
             geom_part = f'{alias}.{quote_identifier(geom_column)}'
             if layer.crs().postgisSrid() != base_srid:
                 geom_part = f'ST_Transform({geom_part}, {base_srid})'
@@ -79,7 +82,7 @@ class PostGISToolboxVectorMerge(PostGISToolboxAlgorithm):
                 geom_part = f'(ST_Dump({geom_part})).geom::geometry(' \
                             f'{out_geom_type}, {base_srid})'
             selects.append(f'''
-                SELECT {select_columns(alias, columns)}{geom_part} AS "geom"
+                SELECT {columns}{geom_part} AS "geom"
                 FROM {source} AS {alias}
             ''')
         return f'''
@@ -87,6 +90,40 @@ class PostGISToolboxVectorMerge(PostGISToolboxAlgorithm):
                 {' UNION '.join(selects)}
             );
         '''
+
+    def merged_columns(self, layers: List[QgsVectorLayer]) -> dict:
+        found = {}
+        for layer in layers:
+            for field in layer.fields():
+                found.setdefault(field.name(), set()).add(
+                    field.typeName().lower() or 'text')
+        return {name: self.common_type(types)
+                for name, types in found.items()}
+
+    def common_type(self, types: set) -> str:
+        if len(types) == 1:
+            return next(iter(types))
+        if types.issubset(INTEGER_TYPES):
+            return 'int8'
+        if types.issubset(NUMERIC_TYPES):
+            return 'numeric'
+        return 'text'
+
+    def column_expressions(self, alias: str, layer: QgsVectorLayer,
+                           column_types: dict) -> str:
+        layer_types = {field.name(): field.typeName().lower() or 'text'
+                       for field in layer.fields()}
+        parts = []
+        for name, column_type in column_types.items():
+            column = quote_identifier(name)
+            if name not in layer_types:
+                parts.append(f'NULL::{column_type} AS {column}')
+            elif layer_types[name] != column_type:
+                parts.append(
+                    f'{alias}.{column}::{column_type} AS {column}')
+            else:
+                parts.append(f'{alias}.{column}')
+        return ''.join(f'{part}, ' for part in parts)
 
     def name(self):
         return 'vector_merge'
@@ -100,9 +137,12 @@ class PostGISToolboxVectorMerge(PostGISToolboxAlgorithm):
     def help_text(self):
         return tr(
             'Writes the features of all input layers to one table. The '
-            'layers must have the same geometry type and the same columns; '
-            'layers in another coordinate system are transformed to the '
-            'system of the first layer. Identical rows are written once.')
+            'layers must have the same geometry type; layers in another '
+            'coordinate system are transformed to the system of the first '
+            'layer. Columns are matched by name: a column missing in a '
+            'layer is left empty, and a column with different types is '
+            'saved as a number when all of them are numeric, otherwise as '
+            'text. Identical rows are written once.')
 
     def group(self):
         return tr('Vector')

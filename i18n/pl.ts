@@ -307,6 +307,11 @@ Opcja kafelkowania została wymuszona.</translation>
         <translation>Brak połączenia z bazą PostGIS.</translation>
     </message>
     <message>
+        <location filename="../postgis_toolbox.py" line="260"/>
+        <source>The query editor needs the &quot;DB Manager (community)&quot; plugin, which is no longer installed with QGIS. Install it from the plugin manager and try again.</source>
+        <translation>Edytor zapytań wymaga wtyczki „DB Manager (community)”, która nie jest już instalowana razem z QGIS. Zainstaluj ją w menedżerze wtyczek i spróbuj ponownie.</translation>
+    </message>
+    <message>
         <location filename="../DBManager/DBManager.py" line="104"/>
         <source>Trying to connect...</source>
         <translation>Próba połączenia...</translation>
@@ -608,16 +613,8 @@ Czy chcesz kontynuować?</translation>
         <translation>Współczynnik wklęsłości</translation>
     </message>
     <message>
-        <source>Database connection</source>
-        <translation>Połączenie z bazą danych</translation>
-    </message>
-    <message>
         <source>Output layer</source>
         <translation>Warstwa wynikowa</translation>
-    </message>
-    <message>
-        <source>No database connection selected.</source>
-        <translation>Nie wybrano połączenia z bazą danych.</translation>
     </message>
     <message>
         <source>Table &quot;{0}&quot;.&quot;{1}&quot; already exists.</source>
@@ -628,8 +625,8 @@ Czy chcesz kontynuować?</translation>
         <translation>Warstwa &quot;{0}&quot; nie jest warstwą PostGIS.</translation>
     </message>
     <message>
-        <source>Layer &quot;{0}&quot; is not stored in the selected database.</source>
-        <translation>Warstwa &quot;{0}&quot; nie znajduje się w wybranej bazie danych.</translation>
+        <source>Layer &quot;{0}&quot; is not stored in the active database.</source>
+        <translation>Warstwa &quot;{0}&quot; nie znajduje się w aktywnej bazie danych.</translation>
     </message>
     <message>
         <source>Output layer &quot;{0}&quot; is not valid.</source>
@@ -1640,8 +1637,12 @@ Mimo to otworzyć &quot;{0}&quot;?</translation>
         <translation>Sesje: {0}, aktywne: {1}, zablokowane: {2}</translation>
     </message>
     <message>
-        <source>Input layers have to be PostGIS layers stored in the selected database.</source>
-        <translation>Warstwy wejściowe muszą być warstwami PostGIS zapisanymi w wybranej bazie danych.</translation>
+        <source>The algorithm works on the active database of PostGIS Toolbox. Input layers have to be PostGIS layers stored in it.</source>
+        <translation>Algorytm działa na aktywnej bazie PostGIS Toolbox. Warstwy wejściowe muszą być warstwami PostGIS zapisanymi w tej bazie.</translation>
+    </message>
+    <message>
+        <source>Set an active database in PostGIS Toolbox first.</source>
+        <translation>Najpierw ustaw aktywną bazę w PostGIS Toolbox.</translation>
     </message>
     <message>
         <source>The result is saved as a new table in the chosen schema of that database. When overwriting is enabled, an existing table with the same name is dropped first.</source>
@@ -1740,8 +1741,8 @@ Mimo to otworzyć &quot;{0}&quot;?</translation>
         <translation>Łączy kilka warstw w jedną tabelę.</translation>
     </message>
     <message>
-        <source>Writes the features of all input layers to one table. The layers must have the same geometry type and the same columns; layers in another coordinate system are transformed to the system of the first layer. Identical rows are written once.</source>
-        <translation>Zapisuje obiekty wszystkich warstw wejściowych do jednej tabeli. Warstwy muszą mieć ten sam typ geometrii i te same kolumny; warstwy w innym układzie współrzędnych są transformowane do układu pierwszej warstwy. Identyczne wiersze zapisywane są raz.</translation>
+        <source>Writes the features of all input layers to one table. The layers must have the same geometry type; layers in another coordinate system are transformed to the system of the first layer. Columns are matched by name: a column missing in a layer is left empty, and a column with different types is saved as a number when all of them are numeric, otherwise as text. Identical rows are written once.</source>
+        <translation>Zapisuje obiekty wszystkich warstw wejściowych do jednej tabeli. Warstwy muszą mieć ten sam typ geometrii; warstwy w innym układzie współrzędnych są transformowane do układu pierwszej warstwy. Kolumny są dopasowywane po nazwie: kolumna, której w warstwie nie ma, zostaje pusta, a kolumna o różnych typach jest zapisywana jako liczba, gdy wszystkie typy są liczbowe, w pozostałych przypadkach jako tekst. Identyczne wiersze zapisywane są raz.</translation>
     </message>
     <message>
         <source>Finds the nearest points of another layer for every feature.</source>
@@ -2065,6 +2066,188 @@ Are you sure?</source>
         <translation>"{0}" to kolumna geometrii. Jej usunięcie skasuje wszystkie geometrie w tabeli.
 Na pewno?</translation>
     </message>
+    <message>
+        <source>Choose columns from point layer</source>
+        <translation>Wybierz kolumny z warstwy punktowej</translation>
+    </message>
+    <message>
+        <source>Point layer</source>
+        <translation>Warstwa punktowa</translation>
+    </message>
+    <message>
+        <source>Name of the value column</source>
+        <translation>Nazwa kolumny z wartością</translation>
+    </message>
+    <message>
+        <source>Sample raster values</source>
+        <translation>Próbkuj wartości rastra</translation>
+    </message>
+    <message>
+        <source>Sampled</source>
+        <translation>Próbkowanie</translation>
+    </message>
+    <message>
+        <source>Reads raster values at point locations.</source>
+        <translation>Odczytuje wartości rastra w miejscach punktów.</translation>
+    </message>
+    <message>
+        <source>Reads the value of the chosen raster band at every point of the point layer with ST_Value and saves the points with a new value column. Points are transformed to the raster CRS when the two differ; the output keeps the CRS of the points. For multipoints the first point is used. Points outside the raster or on NoData cells get NULL.</source>
+        <translation>Odczytuje funkcją ST_Value wartość wybranego pasma rastra w każdym punkcie warstwy punktowej i zapisuje punkty z nową kolumną wartości. Gdy układy współrzędnych się różnią, punkty są przeliczane do układu rastra; wynik zachowuje układ punktów. Dla multipunktów brany jest pierwszy punkt. Punkty poza rastrem lub na komórkach NoData dostają NULL.</translation>
+    </message>
+    <message>
+        <source>Reprojected</source>
+        <translation>Reprojekcja</translation>
+    </message>
+    <message>
+        <source>Transforms geometries to another coordinate system.</source>
+        <translation>Przelicza geometrie do innego układu współrzędnych.</translation>
+    </message>
+    <message>
+        <source>Transforms the geometries of the input layer to the chosen coordinate reference system with ST_Transform and saves them as a new table. The geometry type stays the same and the chosen columns are copied to the result. The CRS must have an SRID known to PostGIS.</source>
+        <translation>Przelicza funkcją ST_Transform geometrie warstwy wejściowej do wybranego układu współrzędnych i zapisuje je jako nową tabelę. Typ geometrii pozostaje bez zmian, a wybrane kolumny są kopiowane do wyniku. Układ musi mieć SRID znany PostGIS.</translation>
+    </message>
+    <message>
+        <source>Dropping {0} objects</source>
+        <translation>Usuwanie obiektów: {0}</translation>
+    </message>
+    <message>
+        <source>Moving {0} objects</source>
+        <translation>Przenoszenie obiektów: {0}</translation>
+    </message>
+    <message>
+        <source>Filter extensions</source>
+        <translation>Filtruj rozszerzenia</translation>
+    </message>
+    <message>
+        <source>Reading the extensions failed.</source>
+        <translation>Nie udało się odczytać rozszerzeń.</translation>
+    </message>
+    <message>
+        <source>Installing the extension failed. The SQL log has the details.</source>
+        <translation>Nie udało się zainstalować rozszerzenia. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Updating the extension failed. The SQL log has the details.</source>
+        <translation>Nie udało się zaktualizować rozszerzenia. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Removing the extension failed, most likely because other objects depend on it. The SQL log has the details.</source>
+        <translation>Nie udało się usunąć rozszerzenia, najpewniej dlatego, że zależą od niego inne obiekty. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Remove the extension "{0}" from this database?
+Its functions and types will be gone.</source>
+        <translation>Usunąć rozszerzenie "{0}" z tej bazy?
+Jego funkcje i typy znikną.</translation>
+    </message>
+    <message>
+        <source>Select a database in the tree or set an active database first.</source>
+        <translation>Najpierw zaznacz bazę w drzewie albo ustaw aktywną bazę.</translation>
+    </message>
+    <message>
+        <source>Sessions...</source>
+        <translation>Sesje...</translation>
+    </message>
+    <message>
+        <source>Extensions...</source>
+        <translation>Rozszerzenia...</translation>
+    </message>
+    <message>
+        <source>Verify PostGIS</source>
+        <translation>Sprawdź PostGIS</translation>
+    </message>
+    <message>
+        <source>Layer "{0}" could not be prepared for the import.</source>
+        <translation>Nie udało się przygotować warstwy "{0}" do importu.</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>Sesje</translation>
+    </message>
+    <message>
+        <source>active</source>
+        <translation>aktywne</translation>
+    </message>
+    <message>
+        <source>idle</source>
+        <translation>bezczynne</translation>
+    </message>
+    <message>
+        <source>idle in transaction</source>
+        <translation>bezczynne w transakcji</translation>
+    </message>
+    <message>
+        <source>waiting</source>
+        <translation>czekające</translation>
+    </message>
+    <message>
+        <source>Transactions per second</source>
+        <translation>Transakcje na sekundę</translation>
+    </message>
+    <message>
+        <source>committed</source>
+        <translation>zatwierdzone</translation>
+    </message>
+    <message>
+        <source>rolled back</source>
+        <translation>wycofane</translation>
+    </message>
+    <message>
+        <source>Rows read per second</source>
+        <translation>Wiersze odczytane na sekundę</translation>
+    </message>
+    <message>
+        <source>scanned</source>
+        <translation>przeskanowane</translation>
+    </message>
+    <message>
+        <source>fetched</source>
+        <translation>pobrane</translation>
+    </message>
+    <message>
+        <source>Rows written per second</source>
+        <translation>Wiersze zapisane na sekundę</translation>
+    </message>
+    <message>
+        <source>inserted</source>
+        <translation>wstawione</translation>
+    </message>
+    <message>
+        <source>updated</source>
+        <translation>zmienione</translation>
+    </message>
+    <message>
+        <source>deleted</source>
+        <translation>usunięte</translation>
+    </message>
+    <message>
+        <source>Blocks per second</source>
+        <translation>Bloki na sekundę</translation>
+    </message>
+    <message>
+        <source>from disk</source>
+        <translation>z dysku</translation>
+    </message>
+    <message>
+        <source>from cache</source>
+        <translation>z pamięci podręcznej</translation>
+    </message>
+    <message>
+        <source>Temporary files</source>
+        <translation>Pliki tymczasowe</translation>
+    </message>
+    <message>
+        <source>written</source>
+        <translation>zapisane</translation>
+    </message>
+    <message>
+        <source>Whole server</source>
+        <translation>Cały serwer</translation>
+    </message>
+    <message>
+        <source>Collecting data...</source>
+        <translation>Zbieranie danych...</translation>
+    </message>
 </context>
 <context>
     <name>db_dialog</name>
@@ -2187,11 +2370,6 @@ Na pewno?</translation>
         <translation>Edytuj...</translation>
     </message>
     <message>
-        <location filename="../DBManager/UI/db_manager_menu.ui" line="262"/>
-        <source>Verify PostGIS</source>
-        <translation>Sprawdź PostGIS</translation>
-    </message>
-    <message>
         <location filename="../DBManager/UI/db_manager_menu.ui" line="275"/>
         <source>Databases</source>
         <translation>Bazy danych</translation>
@@ -2262,8 +2440,8 @@ Na pewno?</translation>
         <translation>Pliki rastrowe</translation>
     </message>
     <message>
-        <source>Sessions...</source>
-        <translation>Sesje...</translation>
+        <source>Tools</source>
+        <translation>Narzędzia</translation>
     </message>
 </context>
 <context>
@@ -2493,8 +2671,24 @@ Na pewno?</translation>
         <translation>Ukryj bezczynne sesje</translation>
     </message>
     <message>
-        <source>Refresh every 5 s</source>
-        <translation>Odświeżaj co 5 s</translation>
+        <source>Refresh every</source>
+        <translation>Odświeżaj co</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>Sesje</translation>
+    </message>
+    <message>
+        <source>Activity</source>
+        <translation>Aktywność</translation>
+    </message>
+    <message>
+        <source>Scope</source>
+        <translation>Zakres</translation>
+    </message>
+    <message>
+        <source>Rows, blocks and temporary files are reported by PostgreSQL when a transaction ends, so a long query shows up here only after it finishes. While it runs, watch the sessions.</source>
+        <translation>Wiersze, bloki i pliki tymczasowe PostgreSQL zgłasza po zakończeniu transakcji, więc długie zapytanie pojawi się tutaj dopiero po jego zakończeniu. W trakcie obserwuj sesje.</translation>
     </message>
     <message>
         <source>PID</source>
@@ -2770,6 +2964,53 @@ Na pewno?</translation>
     <message>
         <source>Not null</source>
         <translation>Wymagana</translation>
+    </message>
+</context>
+<context>
+    <name>extensions_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Extensions</source>
+        <translation>PostGIS Toolbox - Rozszerzenia</translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation>Baza danych</translation>
+    </message>
+    <message>
+        <source>Installed only</source>
+        <translation>Tylko zainstalowane</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Zainstalowana</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Dostępna</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Opis</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Zainstaluj</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Aktualizuj</translation>
+    </message>
+    <message>
+        <source>Updates the extension to the version available on the server</source>
+        <translation>Aktualizuje rozszerzenie do wersji dostępnej na serwerze</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Usuń</translation>
     </message>
 </context>
 </TS>

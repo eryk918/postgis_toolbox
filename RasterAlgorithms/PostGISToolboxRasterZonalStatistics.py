@@ -31,11 +31,10 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
             self.FIELDS, tr('Choose columns from zone layer'),
             parentLayerParameterName=self.ZONES, allowMultiple=True,
             optional=True, defaultToAllFields=True))
-        self.add_connection_parameter()
         self.add_output_parameters('zonal_statistics')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         zone_layer = self.get_postgis_layer(

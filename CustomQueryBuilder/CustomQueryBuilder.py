@@ -1,14 +1,11 @@
 # -*- coding: utf-8 -*-
 import functools
+import importlib
+import importlib.util
 import os
 import re
 from typing import List, Optional
 
-from db_manager.db_manager import DBManager
-from db_manager.db_plugins.plugin import BaseError
-from db_manager.dlg_db_error import DlgDbError
-from db_manager.dlg_query_builder import QueryBuilderDlg
-from db_manager.dlg_sql_window import DlgSqlWindow
 from qgis.PyQt.QtCore import QModelIndex
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QPushButton, QHBoxLayout, QDialog
@@ -20,6 +17,34 @@ from .UI.PostGISHelpDialog import PostGISHelpDialog
 from ..utils import tr, plugin_dir, plugin_name, Qt, ask_question
 
 QUERY_EDITOR_ICON = os.path.join(plugin_dir, 'icons', 'query_editor.svg')
+DB_MANAGER_PACKAGES = ('db_manager', 'db_manager_community')
+
+
+def db_manager_package() -> str:
+    importlib.invalidate_caches()
+    for package in DB_MANAGER_PACKAGES:
+        try:
+            if importlib.util.find_spec(f'{package}.db_manager') is not None:
+                return package
+        except ImportError:
+            continue
+    raise ImportError('DB Manager')
+
+
+def db_manager_class(package: str, module: str, name: str) -> type:
+    return getattr(importlib.import_module(f'{package}.{module}'), name)
+
+
+DB_MANAGER_PACKAGE = db_manager_package()
+DBManager = db_manager_class(DB_MANAGER_PACKAGE, 'db_manager', 'DBManager')
+BaseError = db_manager_class(
+    DB_MANAGER_PACKAGE, 'db_plugins.plugin', 'BaseError')
+DlgDbError = db_manager_class(
+    DB_MANAGER_PACKAGE, 'dlg_db_error', 'DlgDbError')
+QueryBuilderDlg = db_manager_class(
+    DB_MANAGER_PACKAGE, 'dlg_query_builder', 'QueryBuilderDlg')
+DlgSqlWindow = db_manager_class(
+    DB_MANAGER_PACKAGE, 'dlg_sql_window', 'DlgSqlWindow')
 
 
 class CustomQueryBuilder(QueryBuilderDlg):

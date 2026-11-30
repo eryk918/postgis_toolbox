@@ -20,12 +20,11 @@ class PostGISToolboxRasterSummary(PostGISToolboxAlgorithm):
             self.INPUT, tr('Input layer')))
         self.addParameter(QgsProcessingParameterBand(
             self.BAND, tr('Band number'), 1, self.INPUT))
-        self.add_connection_parameter()
         self.addParameter(QgsProcessingParameterFileDestination(
             self.SAVE, tr('Output path'), tr('HTML files (*.html)')))
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         schema, table, rast_column = self.layer_table(raster_layer)

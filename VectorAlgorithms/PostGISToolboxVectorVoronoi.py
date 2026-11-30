@@ -26,11 +26,10 @@ class PostGISToolboxVectorVoronoi(PostGISToolboxAlgorithm):
             self.BUFFER, tr('Extend the diagram beyond the points by'),
             type=QgsProcessingParameterNumber.Type.Double, defaultValue=0,
             minValue=0))
-        self.add_connection_parameter()
         self.add_output_parameters('voronoi')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
         source, geom_column = self.input_source(input_layer)

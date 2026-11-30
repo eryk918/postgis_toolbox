@@ -20,11 +20,10 @@ class PostGISToolboxRasterVectorize(PostGISToolboxAlgorithm):
             self.BAND, tr('Band number'), 1, self.INPUT))
         self.addParameter(QgsProcessingParameterBoolean(
             self.EXCLUDE_NODATA, tr('Skip nodata pixels'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('polygons')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         schema, table, rast_column = self.layer_table(raster_layer)

@@ -8,13 +8,13 @@ version=2.1
 author=Eryk Chełchowski
 email=erwinek1998@gmail.com
 about=The everyday PostGIS stuff without leaving QGIS.
- - Databases: connect (pg_service.conf included), browse the server, add / rename / drop databases and schemas, check PostGIS, watch and kill sessions.
+ - Databases: connect (pg_service.conf included), browse the server, add / rename / drop databases and schemas, check PostGIS, watch and kill sessions, live activity charts.
  - Import: vectors and rasters from the project or from disk, many at once, rasters tiled and compressed with overviews.
  - Table registry: every table, view and raster in one list, filtered by type, with all the details. Load, export, rename, move, copy, drop, vacuum, index, fix SRID or geometry type, set privileges, manage styles. A health check finds problems and fixes them with one click.
  - Projects in the database: open, save and delete QGIS projects stored in PostgreSQL.
  - Query editor: the DB Manager SQL window with PostGIS function help, create table / view from a query and one-click EXPLAIN ANALYZE.
- - 24 Processing algorithms running in the database, vector and raster, from buffer and clip to terrain analysis and zonal statistics.
- Needs PostgreSQL with PostGIS (postgis_raster for the raster tools).
+ - 26 Processing algorithms running in the database, vector and raster, from buffer and clip to terrain analysis and zonal statistics.
+ Needs PostgreSQL with PostGIS (postgis_raster for the raster tools). On QGIS 4.4 and newer the query editor needs the "DB Manager (community)" plugin.
 
 homepage=https://github.com/eryk918/postgis_toolbox
 tracker=https://github.com/eryk918/postgis_toolbox/issues
@@ -38,6 +38,15 @@ changelog=2.1
  - pg_service.conf connections fully supported, password asked once per server
  - table registry: multi-selection with bulk actions, data preview tab, column editor
  - algorithms respect layer filters, Voronoi polygons get unique ids
+ - new algorithms: reproject vector, sample raster values at points
+ - algorithms always run on the active database, no connection to pick
+ - database manager: install, update and remove extensions
+ - table registry: progress for bulk actions, public available as target schema
+ - sessions: "Activity" tab with live charts (sessions, transactions, rows, blocks, temporary files) and adjustable refresh interval
+ - database manager remembers the server tree and filter between openings
+ - algorithm layer lists show PostGIS layers only
+ - merge: columns matched by name, layers no longer need identical columns
+ - QGIS 4.4: query editor uses the "DB Manager (community)" plugin, the plugin loads without it
  2.0.1
  - fix password prompt for every database on the server
  - keep import dialogs open and on top when changing the database

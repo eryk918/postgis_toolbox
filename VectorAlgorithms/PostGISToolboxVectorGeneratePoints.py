@@ -26,11 +26,10 @@ class PostGISToolboxVectorGeneratePoints(PostGISToolboxAlgorithm):
         self.addParameter(QgsProcessingParameterBoolean(
             self.SEPARATE, tr('Save every point as a separate feature'),
             True))
-        self.add_connection_parameter()
         self.add_output_parameters('points')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
         if input_layer.geometryType() != Qgis.GeometryType.Polygon:

@@ -36,6 +36,19 @@ sessions_query = '''
     ORDER BY backend_start;
 '''
 
+activity_query = '''
+    SELECT s.datname, s.xact_commit::float8, s.xact_rollback::float8,
+           s.tup_returned::float8, s.tup_fetched::float8,
+           s.tup_inserted::float8, s.tup_updated::float8,
+           s.tup_deleted::float8, s.blks_read::float8, s.blks_hit::float8,
+           s.temp_bytes::float8,
+           extract(epoch FROM clock_timestamp())::float8
+    FROM pg_stat_database AS s
+    JOIN pg_database AS d ON d.oid = s.datid
+    WHERE NOT d.datistemplate
+    ORDER BY s.datname;
+'''
+
 
 def cancel_backend_query(pid: int) -> str:
     return f'SELECT pg_cancel_backend({int(pid)});'
@@ -112,3 +125,32 @@ def remove_schema(connection: QgsAbstractDatabaseProviderConnection,
     return make_query(
         connection,
         f'DROP SCHEMA IF EXISTS {quote_identifier(name)} CASCADE;') is not None
+
+
+extensions_query = '''
+    SELECT name, coalesce(installed_version, ''),
+           coalesce(default_version, ''), coalesce(comment, '')
+    FROM pg_available_extensions
+    ORDER BY installed_version IS NULL, name;
+'''
+
+
+def create_extension(connection: QgsAbstractDatabaseProviderConnection,
+                     name: str) -> bool:
+    return make_query(
+        connection,
+        f'CREATE EXTENSION IF NOT EXISTS {quote_identifier(name)} CASCADE;'
+    ) is not None
+
+
+def update_extension(connection: QgsAbstractDatabaseProviderConnection,
+                     name: str) -> bool:
+    return make_query(
+        connection,
+        f'ALTER EXTENSION {quote_identifier(name)} UPDATE;') is not None
+
+
+def drop_extension(connection: QgsAbstractDatabaseProviderConnection,
+                   name: str) -> bool:
+    return make_query(
+        connection, f'DROP EXTENSION {quote_identifier(name)};') is not None

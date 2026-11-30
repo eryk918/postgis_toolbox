@@ -49,13 +49,42 @@
      <item>
       <widget class="QCheckBox" name="auto_chkbox">
        <property name="text">
-        <string>Refresh every 5 s</string>
+        <string>Refresh every</string>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QSpinBox" name="interval_spin">
+       <property name="suffix">
+        <string notr="true"> s</string>
+       </property>
+       <property name="minimum">
+        <number>1</number>
+       </property>
+       <property name="maximum">
+        <number>300</number>
+       </property>
+       <property name="value">
+        <number>5</number>
        </property>
       </widget>
      </item>
     </layout>
    </item>
    <item>
+    <widget class="QTabWidget" name="tabs">
+     <property name="currentIndex">
+      <number>0</number>
+     </property>
+     <widget class="QWidget" name="sessions_tab">
+      <attribute name="title">
+       <string>Sessions</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="sessions_layout">
+       <item>
     <widget class="QSplitter" name="splitter">
      <property name="orientation">
       <enum>Qt::Vertical</enum>
@@ -142,6 +171,76 @@
       </property>
      </widget>
     </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="activity_tab">
+      <attribute name="title">
+       <string>Activity</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="activity_layout">
+       <item>
+        <layout class="QHBoxLayout" name="scope_layout">
+         <item>
+          <widget class="QLabel" name="scope_label">
+           <property name="text">
+            <string>Scope</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="scope_cbbx"/>
+         </item>
+         <item>
+          <spacer name="scope_spacer">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>0</width>
+             <height>0</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QGridLayout" name="charts_layout">
+         <item row="0" column="0">
+          <widget class="ActivityChart" name="sessions_chart" native="true"/>
+         </item>
+         <item row="0" column="1">
+          <widget class="ActivityChart" name="transactions_chart" native="true"/>
+         </item>
+         <item row="0" column="2">
+          <widget class="ActivityChart" name="blocks_chart" native="true"/>
+         </item>
+         <item row="1" column="0">
+          <widget class="ActivityChart" name="read_chart" native="true"/>
+         </item>
+         <item row="1" column="1">
+          <widget class="ActivityChart" name="write_chart" native="true"/>
+         </item>
+         <item row="1" column="2">
+          <widget class="ActivityChart" name="temp_chart" native="true"/>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="hint_label">
+         <property name="text">
+          <string>Rows, blocks and temporary files are reported by PostgreSQL when a transaction ends, so a long query shows up here only after it finishes. While it runs, watch the sessions.</string>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
    </item>
    <item>
     <layout class="QHBoxLayout" name="buttons_layout">
@@ -196,6 +295,14 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>ActivityChart</class>
+   <extends>QWidget</extends>
+   <header>postgis_toolbox.DBManager.UI.activity_chart</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections>
   <connection>

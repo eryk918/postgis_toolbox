@@ -238,7 +238,7 @@ def get_all_rasters_from_project(only_postgis: bool = False) -> Dict[str, str]:
 
 def get_all_vectors_from_project(
         only_postgis: bool = False,
-        wkb: bool = False) -> Dict[str, Tuple[str, int]]:
+        wkb: bool = False) -> Dict[str, Tuple[str, int, str]]:
     vectors_dict = {}
     all_layers = root.findLayers()
     for layer in all_layers:
@@ -258,8 +258,10 @@ def get_all_vectors_from_project(
                 vectors_dict[name] = predict_layer
             elif not only_postgis and \
                     'postgres' not in predict_layer.dataProvider().name():
-                vectors_dict[predict_layer.name()] = \
-                    (predict_layer.source(), int(predict_layer.wkbType()))
+                file_based = predict_layer.dataProvider().name() == 'ogr'
+                vectors_dict[predict_layer.name()] = (
+                    predict_layer.source(), int(predict_layer.wkbType()),
+                    '' if file_based else predict_layer.id())
     return vectors_dict
 
 
@@ -488,16 +490,18 @@ def check_connection(
     return bool(connection) and make_query(connection, 'SELECT 1;') is not None
 
 
-def get_schema_names(
-        connection: QgsAbstractDatabaseProviderConnection) -> List[str]:
+def get_schema_names(connection: QgsAbstractDatabaseProviderConnection,
+                     with_public: bool = False) -> List[str]:
     if not connection:
         return []
+    excluded = [name for name in system_tables
+                if not (with_public and name == 'public')]
     try:
         schemas = connection.schemas()
     except QgsProviderConnectionException as error:
         log(str(error), Qgis.MessageLevel.Warning)
         return []
-    return [schema for schema in schemas if schema not in system_tables]
+    return [schema for schema in schemas if schema not in excluded]
 
 
 def get_schema_tables(

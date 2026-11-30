@@ -25,11 +25,10 @@ class PostGISToolboxVectorGeneratePolygonFromPoints(PostGISToolboxAlgorithm):
             minValue=0, maxValue=1))
         self.addParameter(QgsProcessingParameterBoolean(
             self.ALLOW_HOLES, tr('Allow holes?'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('polygon_from_points')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
         source, geom_column = self.input_source(input_layer)

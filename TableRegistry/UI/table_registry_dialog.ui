@@ -249,15 +249,9 @@
       </widget>
      </item>
      <item>
-      <widget class="QToolButton" name="tools_btn">
+      <widget class="QPushButton" name="tools_btn">
        <property name="text">
         <string>Tools</string>
-       </property>
-       <property name="popupMode">
-        <enum>QToolButton::InstantPopup</enum>
-       </property>
-       <property name="toolButtonStyle">
-        <enum>Qt::ToolButtonTextOnly</enum>
        </property>
       </widget>
      </item>

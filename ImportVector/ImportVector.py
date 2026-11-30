@@ -61,7 +61,8 @@ class VectorImporter(QgsTask):
     def vector_insert(self) -> bool:
         for position, vector in enumerate(self.input_files):
             table_name = self.destination_tables[position]
-            if not self.export_layer(vector, table_name):
+            if not self.export_layer(
+                    vector, table_name, self.drop_fid[position]):
                 return False
             if self.cancel_detection():
                 return False
@@ -72,7 +73,8 @@ class VectorImporter(QgsTask):
             )
         return True
 
-    def export_layer(self, vector_path: str, table_name: str) -> bool:
+    def export_layer(self, vector_path: str, table_name: str,
+                     drop_fid: bool = False) -> bool:
         layer = QgsVectorLayer(
             check_for_duplicate_id_column(vector_path), table_name, 'ogr')
         if not layer.isValid():
@@ -96,6 +98,12 @@ class VectorImporter(QgsTask):
         if result != Qgis.VectorExportResult.Success:
             log(f'{message}\n{vector_path}', Qgis.MessageLevel.Critical)
             return False
+        if drop_fid:
+            make_query(self.connection, f'''
+                ALTER TABLE
+                    {qualified_name(self.destination_schema, table_name)}
+                DROP COLUMN IF EXISTS "fid";
+            ''')
         if self.q_create_index and geom_column:
             index_name = quote_identifier(f'{table_name}_{geom_column}_idx')
             make_query(self.connection, f'''

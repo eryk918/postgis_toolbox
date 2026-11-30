@@ -17,11 +17,10 @@ class PostGISToolboxRasterMerge(PostGISToolboxAlgorithm):
             self.INPUT, tr('Input raster layer')))
         self.addParameter(QgsProcessingParameterBoolean(
             self.OVERVIEWS, tr('Create raster overviews'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('merged_raster', raster=True)
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         schema, table, rast_column = self.layer_table(raster_layer)

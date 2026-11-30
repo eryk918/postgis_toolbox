@@ -27,11 +27,10 @@ class PostGISToolboxVectorBuffer(PostGISToolboxAlgorithm):
             self.BUFFER_SIZE, tr('Buffer size'),
             type=QgsProcessingParameterNumber.Type.Double, defaultValue=10,
             minValue=0))
-        self.add_connection_parameter()
         self.add_output_parameters('buffer')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
         source, geom_column = self.input_source(input_layer)

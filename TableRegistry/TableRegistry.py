@@ -259,10 +259,41 @@ class TableRegistry:
                 tr('Successfully dropped "{0}".').format(infos[0].name),
                 tr('An error occurred while dropping the table.'))
             return
-        failed = [info.name for info in infos
-                  if not drop_table(self.main.db, info)]
-        self.report_bulk(len(infos), failed,
-                         tr('Dropped {0} objects.').format(len(infos)))
+        self.run_bulk_task(
+            tr('Dropping {0} objects').format(len(infos)), infos, drop_table,
+            tr('Dropped {0} objects.').format(len(infos)))
+
+    def run_bulk_task(self, description: str, infos: List[TableInfo],
+                      operation: Callable, done: str) -> None:
+        total = len(infos)
+
+        def function(connection) -> List[str]:
+            failed = []
+            for position, info in enumerate(infos, 1):
+                if not operation(connection, info):
+                    failed.append(info.name)
+                if self.task is not None:
+                    self.task.setProgress(position * 100 / total)
+            return failed
+
+        def finished(failed: Optional[List[str]]) -> None:
+            self.report_bulk(
+                total, [info.name for info in infos] if failed is None
+                else failed, done)
+
+        self.run_task(description, function, finished)
+        task = self.task
+        if task is not None:
+            task.progressChanged.connect(
+                partial(self.bulk_progress, task, description, total))
+
+    def bulk_progress(self, task: RegistryTask, description: str, total: int,
+                      progress: float) -> None:
+        if self.task is not task:
+            return
+        self.dlg.set_progress(int(progress))
+        self.dlg.progress_label.setText(
+            f'{description} ({round(progress * total / 100)}/{total})')
 
     def bulk_vacuum(self) -> None:
         infos = [info for info in self.selected_many()
@@ -271,28 +302,17 @@ class TableRegistry:
             show_info(self.dlg,
                       tr('None of the selected objects can be vacuumed.'))
             return
-
-        def finished(failed: Optional[List[str]]) -> None:
-            if failed is None:
-                show_error(self.dlg, tr('Vacuum and analyze failed.'))
-                return
-            self.report_bulk(
-                len(infos), failed,
-                tr('Vacuum and analyze of {0} tables finished.').format(
-                    len(infos)))
-
-        self.run_task(
-            tr('Vacuum and analyze of {0} tables').format(len(infos)),
-            lambda connection: [
-                info.name for info in infos
-                if not admin_utils.vacuum_analyze(connection, info)],
-            finished)
+        self.run_bulk_task(
+            tr('Vacuum and analyze of {0} tables').format(len(infos)), infos,
+            admin_utils.vacuum_analyze,
+            tr('Vacuum and analyze of {0} tables finished.').format(
+                len(infos)))
 
     def bulk_move(self) -> None:
         infos = self.selected_many()
         if not infos:
             return
-        schemas = get_schema_names(self.main.db)
+        schemas = get_schema_names(self.main.db, True)
         for info in infos:
             if info.schema not in schemas:
                 schemas.insert(0, info.schema)
@@ -303,11 +323,12 @@ class TableRegistry:
         if not accepted or not schema:
             return
         moved = [info for info in infos if info.schema != schema]
-        failed = [info.name for info in moved
-                  if not admin_utils.relocate_table(
-                      self.main.db, info, schema, info.name)]
-        self.report_bulk(
-            len(moved), failed,
+        if not moved:
+            return
+        self.run_bulk_task(
+            tr('Moving {0} objects').format(len(moved)), moved,
+            lambda connection, info: admin_utils.relocate_table(
+                connection, info, schema, info.name),
             tr('Moved {0} objects to schema "{1}".').format(
                 len(moved), schema))
 
@@ -456,7 +477,7 @@ class TableRegistry:
 
     def ask_target(self, info: TableInfo, title: str,
                    default_name: str) -> Tuple[Optional[str], Optional[str]]:
-        schemas = get_schema_names(self.main.db)
+        schemas = get_schema_names(self.main.db, True)
         if info.schema not in schemas:
             schemas.insert(0, info.schema)
         dialog = NewObjectDialog(title, tr('Table name'), schemas, self.dlg)
@@ -517,7 +538,7 @@ class TableRegistry:
     def fill_copy_schemas(self, dialog: CopyDialog, connection_name: str,
                           database: str) -> None:
         connection = self.target_connection(connection_name, database)
-        dialog.set_schemas(get_schema_names(connection), 'public')
+        dialog.set_schemas(get_schema_names(connection, True), 'public')
 
     def copy_to_database(self) -> None:
         info = self.selected()

@@ -33,11 +33,10 @@ class PostGISToolboxVectorClip(PostGISToolboxAlgorithm):
             [tr('Intersects'), tr('Contains or overlaps')], defaultValue=0))
         self.addParameter(QgsProcessingParameterBoolean(
             self.SINGLE, tr('Force output as singlepart'), False))
-        self.add_connection_parameter()
         self.add_output_parameters('clip')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
         clip_layer = self.get_postgis_layer(

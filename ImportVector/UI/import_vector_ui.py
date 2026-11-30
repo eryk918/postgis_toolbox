@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-from typing import Dict
+from typing import Dict, List, Optional, Tuple
 
 from osgeo import ogr
 from qgis.PyQt import uic
 from qgis.PyQt.QtWidgets import QDialogButtonBox
-from qgis.core import QgsVectorLayer
+from qgis.core import QgsProject, QgsVectorLayer
 
 from .. import ImportVector
-from ..utils.vector_utils import vector_extensions, simple_vector_extensions
+from ..utils.vector_utils import vector_extensions, \
+    simple_vector_extensions, save_temporary_copy
 from ...utils import repair_dialog, os, QDialog, \
     get_all_vectors_from_project, \
     plugin_name, get_active_db_info, get_schema_names, standardize_path, \
@@ -121,7 +122,7 @@ class ImportVector_UI(QDialog, FORM_CLASS):
                                'file.'))
                         return
                     self.vector_dict[filename] = (
-                        filepath, int(tmp_layer.wkbType()))
+                        filepath, int(tmp_layer.wkbType()), '')
                     filenames.append(filename)
             else:
                 tmp_layer = QgsVectorLayer(filepath, filename, "ogr")
@@ -131,7 +132,7 @@ class ImportVector_UI(QDialog, FORM_CLASS):
                         tr('The selected file is not a vector format file.'))
                     return
                 self.vector_dict[filename] = (
-                    filepath, int(tmp_layer.wkbType()))
+                    filepath, int(tmp_layer.wkbType()), '')
                 filenames = [filename]
             self.vector_layer_cbbx.clear()
             self.vector_layer_cbbx.addItems(list(self.vector_dict.keys()))
@@ -141,10 +142,33 @@ class ImportVector_UI(QDialog, FORM_CLASS):
         return {layer.GetName(): f'{input_file}|layername={layer.GetName()}'
                 for layer in ogr.Open(input_file)}
 
+    def input_files(self) -> Optional[Tuple[List[str], List[bool]]]:
+        paths = []
+        copies = []
+        for name in self.vector_layer_cbbx.checkedItems():
+            source, _, layer_id = self.vector_dict[name]
+            layer = QgsProject.instance().mapLayer(layer_id) \
+                if layer_id else None
+            path = save_temporary_copy(layer) if layer is not None \
+                else source
+            if not path:
+                self.bar.pushWarning(
+                    plugin_name,
+                    tr('Layer "{0}" could not be prepared for the '
+                       'import.').format(name))
+                return None
+            paths.append(standardize_path(path))
+            copies.append(
+                layer is not None and layer.fields().lookupField('fid') == -1)
+        return paths, copies
+
     def validate_fields(self) -> None:
         if self.vector_layer_cbbx.checkedItems() and \
                 self.tablename_lineedit.text() and \
                 self.schema_cbbx.currentText():
+            inputs = self.input_files()
+            if inputs is None:
+                return
             self.save_settings()
             self.accept()
             self.info_dict = {
@@ -152,10 +176,8 @@ class ImportVector_UI(QDialog, FORM_CLASS):
                 'alg_name': tr('Import vector into PostGIS database')
             }
             self.param_dict = {
-                'input_files': [
-                    standardize_path(self.vector_dict[file][0])
-                    for file in self.vector_layer_cbbx.checkedItems()
-                ],
+                'input_files': inputs[0],
+                'drop_fid': inputs[1],
                 'layer_names': [
                     file
                     for file in self.vector_layer_cbbx.checkedItems()

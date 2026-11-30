@@ -30,11 +30,10 @@ class PostGISToolboxVectorIntersects(PostGISToolboxAlgorithm):
             self.TRANSFORM,
             tr('Transform mask layer to the input layer coordinate system'),
             True))
-        self.add_connection_parameter()
         self.add_output_parameters('intersect')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
         mask_layer = self.get_postgis_layer(

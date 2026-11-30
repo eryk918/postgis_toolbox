@@ -28,11 +28,10 @@ class PostGISToolboxVectorCentroids(PostGISToolboxAlgorithm):
         self.addParameter(QgsProcessingParameterEnum(
             self.METHOD, tr('Point placement'),
             [tr('Centroid'), tr('Point on surface')], defaultValue=0))
-        self.add_connection_parameter()
         self.add_output_parameters('centroids')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
         source, geom_column = self.input_source(input_layer)

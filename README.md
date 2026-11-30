@@ -11,13 +11,18 @@ in the database, QGIS just drives.
 
 * **Manage databases** – pick a saved PostgreSQL connection (new ones go
   through the regular QGIS connection dialog), see what's on the server,
-  add / rename / drop databases and schemas, check PostGIS, and choose the
+  add / rename / drop databases and schemas, check PostGIS, install, update
+  or remove extensions, and choose the
   database the rest of the plugin works on. "Last used" gets you back to
   yesterday's database in one click, the filter box narrows the tree down.
   Ctrl+click on the toolbar button skips the window and connects straight
   to the last used database.
+  Reopen the window and the server tree is still there, filter included.
   "Sessions" shows who's connected, what they run, for how long and who
-  blocks whom, with buttons to cancel a query or kick a session.
+  blocks whom, with buttons to cancel a query or kick a session. Its
+  "Activity" tab draws live charts for the server or one database:
+  sessions, transactions, rows read and written, disk and cache blocks,
+  temporary files, refreshed as often as you set.
 * **Import vector data** – project layers or files (Shapefile, GeoPackage,
   anything OGR reads) into a schema of your choice, with spatial index,
   lower-case column names, single-part geometries and overwrite options.
@@ -62,10 +67,16 @@ in the database, QGIS just drives.
 
 * Vector: aggregate, buffer, centroids, clip, cluster (DBSCAN), difference,
   dissolve, intersection, merge, repair geometry, nearest neighbour,
-  simplify, Voronoi polygons, generate points, generate polygon from points.
+  reproject, simplify, Voronoi polygons, generate points, generate polygon
+  from points.
 * Raster: clip, merge tiles, reproject, resample, summary, tiles, terrain
-  analysis (slope, aspect, hillshade), raster to polygons, zonal statistics.
+  analysis (slope, aspect, hillshade), raster to polygons, zonal statistics,
+  sample values at points.
 
+The algorithms always work on the active database, the one shown on the
+toolbar, so there is no connection to pick, and the layer lists show
+PostGIS layers only. Merge matches columns by name, so the layers don't
+need the same columns.
 Results can be loaded back into the project right away. Vector algorithms
 can run on selected features only (the layer needs a primary key) and
 respect a filter set on the layer. Every
@@ -102,8 +113,9 @@ editing either file.
   QGIS 3.44 LTR and 4.2).
 * PostgreSQL with PostGIS, plus `postgis_raster` for the raster tools.
 
-The query editor builds on the DB Manager plugin that ships with QGIS, so no
-extra Python packages are needed.
+The query editor builds on the DB Manager plugin. Up to QGIS 4.2 it ships
+with QGIS; from 4.4 on install "DB Manager (community)" from the plugin
+manager. Everything else works without it.
 
 ## Installation
 
