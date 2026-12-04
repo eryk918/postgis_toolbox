@@ -8,7 +8,8 @@ from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import QDialog, QHeaderView, QTableWidgetItem, \
     QWidget
 
-from ...utils import repair_dialog, tr, Qt
+from ...utils import repair_dialog, tr, Qt, read_setting, save_setting, \
+    read_bool_setting
 
 FORM_CLASS, _ = uic.loadUiType(os.path.join(
     os.path.dirname(__file__), 'sessions_dialog.ui'))
@@ -47,6 +48,7 @@ class SessionsDialog(QDialog, FORM_CLASS):
         self.setup_charts()
         self.scope_cbbx.addItem(tr('Whole server'), None)
         self.scope_cbbx.currentIndexChanged.connect(self.update_charts)
+        self.restore_settings()
         self.timer = QTimer(self)
         self.timer.setInterval(self.interval_spin.value() * 1000)
         self.timer.timeout.connect(self.refresh_requested)
@@ -60,13 +62,25 @@ class SessionsDialog(QDialog, FORM_CLASS):
             self.selection_changed)
         self.selection_changed()
 
+    def restore_settings(self) -> None:
+        try:
+            seconds = int(read_setting(
+                'sessions/interval', self.interval_spin.value()))
+        except (TypeError, ValueError):
+            seconds = self.interval_spin.value()
+        self.interval_spin.setValue(seconds)
+        self.auto_chkbox.setChecked(read_bool_setting(
+            'sessions/auto_refresh', self.auto_chkbox.isChecked()))
+
     def toggle_timer(self, enabled: bool) -> None:
+        save_setting('sessions/auto_refresh', enabled)
         if enabled:
             self.timer.start()
         else:
             self.timer.stop()
 
     def interval_changed(self, seconds: int) -> None:
+        save_setting('sessions/interval', seconds)
         self.timer.setInterval(seconds * 1000)
 
     def showEvent(self, event) -> None:

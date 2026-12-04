@@ -15,7 +15,7 @@ from qgis.core import QgsProcessingAlgorithm, QgsProcessingException, \
     QgsDataSourceUri, QgsVectorLayer, QgsRasterLayer, QgsMapLayer, \
     QgsWkbTypes, QgsFeatureRequest, Qgis, \
     QgsProcessingParameterVectorLayer, QgsProcessingParameterMultipleLayers, \
-    QgsProviderRegistry
+    QgsProviderRegistry, QgsProject
 from qgis.gui import QgsMapLayerComboBox
 
 from .utils import tr, get_plugin_object, remove_unsupported_chars, \
@@ -111,10 +111,29 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
         return {wrapper.parameterDefinition().name(): wrapper
                 for wrapper in wrappers}
 
+    def other_database_layers(self) -> List[QgsMapLayer]:
+        active = get_plugin_object().db
+        if active is None:
+            return []
+        active_uri = QgsDataSourceUri(active.uri())
+        if not active_uri.database() or not active_uri.host():
+            return []
+        layers = []
+        for layer in QgsProject.instance().mapLayers().values():
+            if layer.providerType() not in POSTGIS_PROVIDERS:
+                continue
+            uri = QgsDataSourceUri(layer.source())
+            if uri.database() and uri.host() and (
+                    uri.database() != active_uri.database()
+                    or uri.host() != active_uri.host()):
+                layers.append(layer)
+        return layers
+
     def restrict_layer_widgets(self, dialog: QWidget) -> None:
         excluded = [
             name for name in QgsProviderRegistry.instance().providerList()
             if name not in POSTGIS_PROVIDERS]
+        other_layers = self.other_database_layers()
         for name, wrapper in self.panel_wrappers(dialog).items():
             widget = wrapper.wrappedWidget() \
                 if name not in self.ANY_LAYER_PARAMETERS else None
@@ -122,8 +141,9 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
                 continue
             for combo in widget.findChildren(QComboBox):
                 if combo.inherits('QgsMapLayerComboBox'):
-                    sip.cast(combo, QgsMapLayerComboBox) \
-                        .setExcludedProviders(excluded)
+                    layer_combo = sip.cast(combo, QgsMapLayerComboBox)
+                    layer_combo.setExcludedProviders(excluded)
+                    layer_combo.setExceptedLayerList(other_layers)
 
     def canExecute(self):
         if get_plugin_object().db is None:
@@ -289,17 +309,19 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
     def check_postgis_layer(
             self, layer: QgsMapLayer,
             connection: QgsAbstractDatabaseProviderConnection) -> None:
-        if layer.providerType() not in ('postgres', 'postgresraster'):
+        origin = f'{layer.providerType()}: {layer.publicSource()}'
+        if layer.providerType() not in POSTGIS_PROVIDERS:
             raise QgsProcessingException(
-                tr('Layer "{0}" is not a PostGIS layer.').format(layer.name()))
+                tr('Layer "{0}" is not a PostGIS layer ({1}).').format(
+                    layer.name(), origin))
         layer_uri = QgsDataSourceUri(layer.source())
         layer_connection = create_connection_from_uri(
             layer_uri.connectionInfo(False))
         if layer_connection is not None and not same_database(
                 layer_connection, connection):
             raise QgsProcessingException(
-                tr('Layer "{0}" is not stored in the active database.')
-                .format(layer.name()))
+                tr('Layer "{0}" is not stored in the active database ({1}).')
+                .format(layer.name(), origin))
 
     def layer_table(self, layer: QgsMapLayer) -> Tuple[str, str, str]:
         uri = QgsDataSourceUri(layer.source())

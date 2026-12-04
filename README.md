@@ -75,7 +75,7 @@ in the database, QGIS just drives.
 
 The algorithms always work on the active database, the one shown on the
 toolbar, so there is no connection to pick, and the layer lists show
-PostGIS layers only. Merge matches columns by name, so the layers don't
+only PostGIS layers of that database. Merge matches columns by name, so the layers don't
 need the same columns.
 Results can be loaded back into the project right away. Vector algorithms
 can run on selected features only (the layer needs a primary key) and

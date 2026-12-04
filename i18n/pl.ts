@@ -621,12 +621,12 @@ Czy chcesz kontynuować?</translation>
         <translation>Tabela &quot;{0}&quot;.&quot;{1}&quot; już istnieje.</translation>
     </message>
     <message>
-        <source>Layer &quot;{0}&quot; is not a PostGIS layer.</source>
-        <translation>Warstwa &quot;{0}&quot; nie jest warstwą PostGIS.</translation>
+        <source>Layer &quot;{0}&quot; is not a PostGIS layer ({1}).</source>
+        <translation>Warstwa &quot;{0}&quot; nie jest warstwą PostGIS ({1}).</translation>
     </message>
     <message>
-        <source>Layer &quot;{0}&quot; is not stored in the active database.</source>
-        <translation>Warstwa &quot;{0}&quot; nie znajduje się w aktywnej bazie danych.</translation>
+        <source>Layer &quot;{0}&quot; is not stored in the active database ({1}).</source>
+        <translation>Warstwa &quot;{0}&quot; nie znajduje się w aktywnej bazie danych ({1}).</translation>
     </message>
     <message>
         <source>Output layer &quot;{0}&quot; is not valid.</source>

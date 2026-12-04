@@ -44,7 +44,8 @@ changelog=2.1
  - table registry: progress for bulk actions, public available as target schema
  - sessions: "Activity" tab with live charts (sessions, transactions, rows, blocks, temporary files) and adjustable refresh interval
  - database manager remembers the server tree and filter between openings
- - algorithm layer lists show PostGIS layers only
+ - algorithm layer lists show PostGIS layers of the active database only, the "not a PostGIS layer" message says where the layer comes from
+ - sessions: refresh interval and auto refresh are remembered
  - merge: columns matched by name, layers no longer need identical columns
  - QGIS 4.4: query editor uses the "DB Manager (community)" plugin, the plugin loads without it
  2.0.1
