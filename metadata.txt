@@ -22,32 +22,17 @@ repository=https://github.com/eryk918/postgis_toolbox
 
 hasProcessingProvider=yes
 changelog=2.1
- - runs on QGIS 4 (Qt6), same code still works on QGIS 3.34.9 and newer
- - every Processing algorithm has a description in the help panel, a tooltip and a Help button opening the PostGIS docs
- - vector algorithms: "Selected features only" option
- - every SQL statement an algorithm runs is written to its log
- - clip: choose the spatial relation, lines crossing a polygon are no longer skipped, touching polygons no longer break it
- - nearest neighbour: number of neighbours, distance and neighbour id columns, maximum distance 0 means no limit
- - intersection: optional transform of the mask layer to the input layer CRS
- - generate points: every point as a separate feature, polygon layers only
- - no more upper limits on buffer size, distances, point count and raster resolution
- - Ctrl+click on "Manage databases" connects straight to the last used database
- - table registry: index size column
+ - runs on QGIS 4 (Qt6), still works on QGIS 3.34.9 and newer
+ - QGIS 4.4: query editor needs the "DB Manager (community)" plugin
+ - algorithms run on the active database, layer lists show only its PostGIS layers
+ - 2 new algorithms: reproject vector, sample raster values at points
+ - algorithms: help with links to PostGIS docs, "Selected features only", layer filters, SQL in the log, no upper limits on parameters
+ - clip, nearest neighbour, intersection, merge, generate points and Voronoi fixed and extended
+ - table registry: multi-selection with bulk actions, data preview, column editor, type filter, index size
+ - database manager: extensions, remembered server tree, Ctrl+click connects to the last used database
+ - sessions: "Activity" tab with live charts, refresh settings remembered
+ - pg_service.conf connections, password asked once per server
  - query editor: "Explain analyze" button
- - table registry: type filter (vector, raster, tables, views)
- - pg_service.conf connections fully supported, password asked once per server
- - table registry: multi-selection with bulk actions, data preview tab, column editor
- - algorithms respect layer filters, Voronoi polygons get unique ids
- - new algorithms: reproject vector, sample raster values at points
- - algorithms always run on the active database, no connection to pick
- - database manager: install, update and remove extensions
- - table registry: progress for bulk actions, public available as target schema
- - sessions: "Activity" tab with live charts (sessions, transactions, rows, blocks, temporary files) and adjustable refresh interval
- - database manager remembers the server tree and filter between openings
- - algorithm layer lists show PostGIS layers of the active database only, the "not a PostGIS layer" message says where the layer comes from
- - sessions: refresh interval and auto refresh are remembered
- - merge: columns matched by name, layers no longer need identical columns
- - QGIS 4.4: query editor uses the "DB Manager (community)" plugin, the plugin loads without it
  2.0.1
  - fix password prompt for every database on the server
  - keep import dialogs open and on top when changing the database
