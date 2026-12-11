@@ -11,6 +11,7 @@ from ..utils import tr
 
 
 class PostGISToolboxVectorSimplify(PostGISToolboxAlgorithm):
+    HELP_PAGE = 'ST_SimplifyPreserveTopology'
     INPUT = 'INPUT'
     FIELDS = 'FIELDS'
     TOLERANCE = 'TOLERANCE'
@@ -19,24 +20,24 @@ class PostGISToolboxVectorSimplify(PostGISToolboxAlgorithm):
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterVectorLayer(
             self.INPUT, tr('Input layer')))
+        self.add_selected_parameter()
         self.addParameter(QgsProcessingParameterField(
             self.FIELDS, tr('Choose columns from input layer'),
             parentLayerParameterName=self.INPUT, allowMultiple=True,
             optional=True, defaultToAllFields=True))
         self.addParameter(QgsProcessingParameterNumber(
             self.TOLERANCE, tr('Tolerance'),
-            type=QgsProcessingParameterNumber.Double, defaultValue=10,
+            type=QgsProcessingParameterNumber.Type.Double, defaultValue=10,
             minValue=0))
         self.addParameter(QgsProcessingParameterBoolean(
             self.PRESERVE_TOPOLOGY, tr('Preserve topology'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('simplified')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
-        schema, table, geom_column = self.layer_table(input_layer)
+        source, geom_column = self.input_source(input_layer)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, input_layer)
         tolerance = self.parameterAsDouble(
@@ -50,7 +51,7 @@ class PostGISToolboxVectorSimplify(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_simplify_query(
-            out_schema, out_table, schema, table, geom_column, columns,
+            out_schema, out_table, source, geom_column, columns,
             tolerance, preserve), feedback)
         feedback.setProgress(80)
         self.create_geometry_index(connection, out_schema, out_table, feedback)
@@ -68,7 +69,7 @@ class PostGISToolboxVectorSimplify(PostGISToolboxAlgorithm):
         }
 
     def generate_simplify_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, source: str,
             geom_column: str, columns: List[str], tolerance: float,
             preserve: bool) -> str:
         function = 'ST_SimplifyPreserveTopology' if preserve \
@@ -78,7 +79,7 @@ class PostGISToolboxVectorSimplify(PostGISToolboxAlgorithm):
                 SELECT {select_columns('input_table', columns)}
                     {function}(input_table.{quote_identifier(geom_column)},
                         {tolerance}) AS "geom"
-                FROM {qualified_name(schema, table)} AS input_table
+                FROM {source} AS input_table
             );
         '''
 
@@ -87,6 +88,18 @@ class PostGISToolboxVectorSimplify(PostGISToolboxAlgorithm):
 
     def displayName(self):
         return tr('Simplify')
+
+    def shortDescription(self):
+        return tr('Reduces the number of vertices in geometries.')
+
+    def help_text(self):
+        return tr(
+            'Simplifies the geometries of the input layer with the '
+            'Douglas-Peucker algorithm. The tolerance is given in layer '
+            'units; a larger value removes more vertices. With topology '
+            'preserved ST_SimplifyPreserveTopology is used and the result '
+            'stays valid, otherwise ST_Simplify. The chosen columns are '
+            'copied to the result.')
 
     def group(self):
         return tr('Vector')

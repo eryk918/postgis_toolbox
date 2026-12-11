@@ -11,6 +11,7 @@ SLOPE_UNITS = ['DEGREES', 'RADIANS', 'PERCENT']
 
 
 class PostGISToolboxRasterTerrain(PostGISToolboxAlgorithm):
+    HELP_PAGE = 'RT_ST_Slope'
     INPUT = 'INPUT'
     BAND = 'BAND'
     METHOD = 'METHOD'
@@ -32,19 +33,18 @@ class PostGISToolboxRasterTerrain(PostGISToolboxAlgorithm):
             [tr('Degrees'), tr('Radians'), tr('Percent')], defaultValue=0))
         self.addParameter(QgsProcessingParameterNumber(
             self.AZIMUTH, tr('Hillshade azimuth'),
-            type=QgsProcessingParameterNumber.Double, defaultValue=315,
+            type=QgsProcessingParameterNumber.Type.Double, defaultValue=315,
             minValue=0, maxValue=360))
         self.addParameter(QgsProcessingParameterNumber(
             self.ALTITUDE, tr('Hillshade sun altitude'),
-            type=QgsProcessingParameterNumber.Double, defaultValue=45,
+            type=QgsProcessingParameterNumber.Type.Double, defaultValue=45,
             minValue=0, maxValue=90))
         self.addParameter(QgsProcessingParameterBoolean(
             self.CREATE_OVERVIEWS, tr('Create raster overviews'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('terrain', raster=True)
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         schema, table, rast_column = self.layer_table(raster_layer)
@@ -118,6 +118,19 @@ class PostGISToolboxRasterTerrain(PostGISToolboxAlgorithm):
 
     def displayName(self):
         return tr('Terrain analysis')
+
+    def shortDescription(self):
+        return tr(
+            'Computes slope, aspect or hillshade from an elevation raster.')
+
+    def help_text(self):
+        return tr(
+            'Computes slope (ST_Slope), aspect (ST_Aspect) or hillshade '
+            '(ST_HillShade) from the chosen band of an elevation raster. '
+            'Slope units apply to slope only, azimuth and sun altitude to '
+            'hillshade only; aspect is always in degrees. Every tile is '
+            'computed together with its neighbors, so there are no seams at '
+            'tile edges. The result is a 32-bit float raster.')
 
     def group(self):
         return tr('Raster')

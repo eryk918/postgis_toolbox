@@ -12,6 +12,7 @@ CENTROID_FUNCTIONS = ['ST_Centroid', 'ST_PointOnSurface']
 
 
 class PostGISToolboxVectorCentroids(PostGISToolboxAlgorithm):
+    HELP_PAGE = 'ST_Centroid'
     INPUT = 'INPUT'
     FIELDS = 'FIELDS'
     METHOD = 'METHOD'
@@ -19,6 +20,7 @@ class PostGISToolboxVectorCentroids(PostGISToolboxAlgorithm):
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterVectorLayer(
             self.INPUT, tr('Input layer')))
+        self.add_selected_parameter()
         self.addParameter(QgsProcessingParameterField(
             self.FIELDS, tr('Choose columns from input layer'),
             parentLayerParameterName=self.INPUT, allowMultiple=True,
@@ -26,14 +28,13 @@ class PostGISToolboxVectorCentroids(PostGISToolboxAlgorithm):
         self.addParameter(QgsProcessingParameterEnum(
             self.METHOD, tr('Point placement'),
             [tr('Centroid'), tr('Point on surface')], defaultValue=0))
-        self.add_connection_parameter()
         self.add_output_parameters('centroids')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
-        schema, table, geom_column = self.layer_table(input_layer)
+        source, geom_column = self.input_source(input_layer)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, input_layer)
         method = self.parameterAsEnum(parameters, self.METHOD, context)
@@ -44,7 +45,7 @@ class PostGISToolboxVectorCentroids(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_centroids_query(
-            out_schema, out_table, schema, table, geom_column, columns,
+            out_schema, out_table, source, geom_column, columns,
             CENTROID_FUNCTIONS[method], input_layer.crs().postgisSrid()),
             feedback)
         feedback.setProgress(80)
@@ -63,7 +64,7 @@ class PostGISToolboxVectorCentroids(PostGISToolboxAlgorithm):
         }
 
     def generate_centroids_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, source: str,
             geom_column: str, columns: List[str], function: str,
             srid: int) -> str:
         return f'''
@@ -71,7 +72,7 @@ class PostGISToolboxVectorCentroids(PostGISToolboxAlgorithm):
                 SELECT {select_columns('input_table', columns)}
                     {function}(input_table.{quote_identifier(geom_column)})
                         ::geometry(POINT, {srid}) AS "geom"
-                FROM {qualified_name(schema, table)} AS input_table
+                FROM {source} AS input_table
             );
         '''
 
@@ -80,6 +81,17 @@ class PostGISToolboxVectorCentroids(PostGISToolboxAlgorithm):
 
     def displayName(self):
         return tr('Centroids')
+
+    def shortDescription(self):
+        return tr('Creates one point for every feature.')
+
+    def help_text(self):
+        return tr(
+            'Creates a point for every feature of the input layer. Centroid '
+            'uses ST_Centroid and the point may fall outside the feature; '
+            'Point on surface uses ST_PointOnSurface and the point always '
+            'lies on the feature. The chosen columns are copied to the '
+            'result.')
 
     def group(self):
         return tr('Vector')

@@ -8,6 +8,7 @@ from ..utils import tr
 
 
 class PostGISToolboxRasterVectorize(PostGISToolboxAlgorithm):
+    HELP_PAGE = 'RT_ST_DumpAsPolygons'
     INPUT = 'INPUT'
     BAND = 'BAND'
     EXCLUDE_NODATA = 'EXCLUDE_NODATA'
@@ -19,11 +20,10 @@ class PostGISToolboxRasterVectorize(PostGISToolboxAlgorithm):
             self.BAND, tr('Band number'), 1, self.INPUT))
         self.addParameter(QgsProcessingParameterBoolean(
             self.EXCLUDE_NODATA, tr('Skip nodata pixels'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('polygons')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         schema, table, rast_column = self.layer_table(raster_layer)
@@ -77,6 +77,16 @@ class PostGISToolboxRasterVectorize(PostGISToolboxAlgorithm):
 
     def displayName(self):
         return tr('Raster to polygons')
+
+    def shortDescription(self):
+        return tr('Converts raster pixels to polygons.')
+
+    def help_text(self):
+        return tr(
+            'Creates polygons from groups of neighboring pixels with the '
+            'same value in the chosen band, using ST_DumpAsPolygons. The '
+            'pixel value is saved in the value column. Polygons are created '
+            'for each tile separately, so they are split at tile edges.')
 
     def group(self):
         return tr('Raster')

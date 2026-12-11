@@ -10,6 +10,7 @@ from ..utils import tr
 
 
 class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
+    HELP_PAGE = 'ST_Difference'
     INPUT = 'INPUT'
     INPUT_DIFF = 'INPUT_DIFF'
     FIELDS = 'FIELDS'
@@ -18,6 +19,7 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterVectorLayer(
             self.INPUT, tr('Input layer')))
+        self.add_selected_parameter()
         self.addParameter(QgsProcessingParameterField(
             self.FIELDS, tr('Choose columns from input layer'),
             parentLayerParameterName=self.INPUT, allowMultiple=True,
@@ -26,18 +28,17 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
             self.INPUT_DIFF, tr('Layer to be subtracted')))
         self.addParameter(QgsProcessingParameterBoolean(
             self.SINGLE, tr('Force output as singlepart'), False))
-        self.add_connection_parameter()
         self.add_output_parameters('difference')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
         diff_layer = self.get_postgis_layer(
             parameters, self.INPUT_DIFF, context, connection)
-        schema, table, geom_column = self.layer_table(input_layer)
-        diff_schema, diff_table, diff_geom_column = \
-            self.layer_table(diff_layer)
+        source, geom_column = self.input_source(input_layer)
+        diff_source, diff_geom_column = self.input_source(
+            diff_layer, False)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, input_layer)
         single = self.parameterAsBool(parameters, self.SINGLE, context)
@@ -48,8 +49,8 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_difference_query(
-            out_schema, out_table, schema, table, geom_column, columns,
-            diff_schema, diff_table, diff_geom_column,
+            out_schema, out_table, source, geom_column, columns,
+            diff_source, diff_geom_column,
             input_layer.crs().postgisSrid(),
             diff_layer.crs().postgisSrid(),
             self.output_geometry_type(input_layer, single), single),
@@ -70,9 +71,9 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
         }
 
     def generate_difference_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
-            geom_column: str, columns: List[str], diff_schema: str,
-            diff_table: str, diff_geom_column: str, srid: int,
+            self, out_schema: str, out_table: str, source: str,
+            geom_column: str, columns: List[str], diff_source: str,
+            diff_geom_column: str, srid: int,
             diff_srid: int, out_geom_type: str, single: bool) -> str:
         input_geom = f'g1.{quote_identifier(geom_column)}'
         diff_geom = 'g2."geom"'
@@ -86,12 +87,12 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
                 WITH union_geom AS (
                     SELECT ST_Union({quote_identifier(diff_geom_column)})
                         AS "geom"
-                    FROM {qualified_name(diff_schema, diff_table)}
+                    FROM {diff_source} AS diff_table
                 )
                 SELECT {select_columns('g1', columns)}
                     ({difference})::geometry({out_geom_type}, {srid})
                         AS "geom"
-                FROM {qualified_name(schema, table)} AS g1, union_geom AS g2
+                FROM {source} AS g1, union_geom AS g2
             );
         '''
 
@@ -100,6 +101,17 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
 
     def displayName(self):
         return tr('Difference')
+
+    def shortDescription(self):
+        return tr('Removes from features the area covered by another layer.')
+
+    def help_text(self):
+        return tr(
+            'Subtracts the merged geometry of the second layer from every '
+            'feature of the input layer with ST_Difference. If the layers '
+            'use different coordinate systems, the second one is transformed '
+            'to the system of the input layer. The chosen columns are copied '
+            'to the result.')
 
     def group(self):
         return tr('Vector')

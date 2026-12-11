@@ -1,25 +1,54 @@
 [general]
 name=PostGIS Toolbox
 qgisMinimumVersion=3.34.9
+qgisMaximumVersion=4.99
+supportsQt6=True
 description=PostGIS from inside QGIS: manage databases, browse and fix tables, write SQL, run PostGIS tools from Processing
-version=2.0.1
+version=2.1
 author=Eryk Chełchowski
 email=erwinek1998@gmail.com
 about=The everyday PostGIS stuff without leaving QGIS.
- - Databases: pick a connection, see what's on the server, add / rename / drop databases and schemas, check PostGIS, see who's connected and kill a stuck session, choose the database the rest of the plugin works on.
- - Import: vectors and rasters from the project or from disk, many at once. Rasters get tiled, compressed and get overviews if you want.
- - Table registry: one list of every table, view and raster in the database, with geometry, SRID, resolution, size, owner, comments, privileges, columns, keys, indexes and overviews. Add to the project or drag onto the map, export, rename, move, copy (also to another database), drop, vacuum, index, fix SRID or geometry type, rebuild overviews, set privileges per table or per schema, edit comments, grab the CREATE statement, manage styles saved in the database. A health check finds tables without a key or index, bloated tables, unused indexes and rasters without constraints, and fixes them with one click.
- - Projects in the database: open, save and delete QGIS projects kept in the database, same storage as QGIS itself.
- - Query editor: the DB Manager SQL window with schema-qualified tables, PostGIS function help and create table / view from a query.
- - 24 Processing algorithms running in the database: buffer, clip, intersection, difference, merge, aggregate, dissolve, repair, simplify, centroids, cluster, Voronoi, nearest neighbour, point and polygon generation, raster clip, merge, reproject, resample, summary, tiling, slope / aspect / hillshade, raster to polygons, zonal statistics.
- Needs PostgreSQL with PostGIS (postgis_raster for the raster tools).
+ - Databases: connect (pg_service.conf included), browse the server, add / rename / drop databases and schemas, check PostGIS, watch and kill sessions, live activity charts.
+ - Import: vectors and rasters from the project or from disk, many at once, rasters tiled and compressed with overviews.
+ - Table registry: every table, view and raster in one list, filtered by type, with all the details. Load, export, rename, move, copy, drop, vacuum, index, fix SRID or geometry type, set privileges, manage styles. A health check finds problems and fixes them with one click.
+ - Projects in the database: open, save and delete QGIS projects stored in PostgreSQL.
+ - Query editor: the DB Manager SQL window with PostGIS function help, create table / view from a query and one-click EXPLAIN ANALYZE.
+ - 26 Processing algorithms running in the database, vector and raster, from buffer and clip to terrain analysis and zonal statistics.
+ Needs PostgreSQL with PostGIS (postgis_raster for the raster tools). On QGIS 4.4 and newer the query editor needs the "DB Manager (community)" plugin.
 
 homepage=https://github.com/eryk918/postgis_toolbox
 tracker=https://github.com/eryk918/postgis_toolbox/issues
 repository=https://github.com/eryk918/postgis_toolbox
 
 hasProcessingProvider=yes
-changelog=2.0.1
+changelog=2.1
+ - runs on QGIS 4 (Qt6), same code still works on QGIS 3.34.9 and newer
+ - every Processing algorithm has a description in the help panel, a tooltip and a Help button opening the PostGIS docs
+ - vector algorithms: "Selected features only" option
+ - every SQL statement an algorithm runs is written to its log
+ - clip: choose the spatial relation, lines crossing a polygon are no longer skipped, touching polygons no longer break it
+ - nearest neighbour: number of neighbours, distance and neighbour id columns, maximum distance 0 means no limit
+ - intersection: optional transform of the mask layer to the input layer CRS
+ - generate points: every point as a separate feature, polygon layers only
+ - no more upper limits on buffer size, distances, point count and raster resolution
+ - Ctrl+click on "Manage databases" connects straight to the last used database
+ - table registry: index size column
+ - query editor: "Explain analyze" button
+ - table registry: type filter (vector, raster, tables, views)
+ - pg_service.conf connections fully supported, password asked once per server
+ - table registry: multi-selection with bulk actions, data preview tab, column editor
+ - algorithms respect layer filters, Voronoi polygons get unique ids
+ - new algorithms: reproject vector, sample raster values at points
+ - algorithms always run on the active database, no connection to pick
+ - database manager: install, update and remove extensions
+ - table registry: progress for bulk actions, public available as target schema
+ - sessions: "Activity" tab with live charts (sessions, transactions, rows, blocks, temporary files) and adjustable refresh interval
+ - database manager remembers the server tree and filter between openings
+ - algorithm layer lists show PostGIS layers of the active database only, the "not a PostGIS layer" message says where the layer comes from
+ - sessions: refresh interval and auto refresh are remembered
+ - merge: columns matched by name, layers no longer need identical columns
+ - QGIS 4.4: query editor uses the "DB Manager (community)" plugin, the plugin loads without it
+ 2.0.1
  - fix password prompt for every database on the server
  - keep import dialogs open and on top when changing the database
  2.0

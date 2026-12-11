@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from qgis.PyQt import uic
-from qgis.PyQt.QtWidgets import QDialog
+from qgis.PyQt.QtWidgets import QDialog, QMenu
 
 from ...utils import repair_dialog, fill_item, make_query, get_schema_tables, \
     create_progress_bar, Qt, os, QApplication, get_active_db_info, tr, \
@@ -18,9 +18,10 @@ class DBManagerMenu_UI(QDialog, FORM_CLASS):
         self.setupUi(self)
         self.dbManager = dbManager
         repair_dialog(self, 'manage_dbs.svg')
-        self.setWindowFlags(Qt.Window)
-        self.setWindowModality(Qt.NonModal)
+        self.setWindowFlags(Qt.WindowType.Window)
+        self.setWindowModality(Qt.WindowModality.NonModal)
         self.server_info_label.clear()
+        self.tooltips = {}
         self.filter_lineedit.setShowSearchIcon(True)
         self.filter_lineedit.setPlaceholderText(
             tr('Filter databases, schemas and tables'))
@@ -31,9 +32,14 @@ class DBManagerMenu_UI(QDialog, FORM_CLASS):
         self.last_db_btn.clicked.connect(self.dbManager.reconnect_last)
         self.active_db_btn.clicked.connect(
             self.dbManager.select_operative_database)
-        self.verify_postgis_btn.clicked.connect(
-            self.dbManager.check_postgis_in_db)
-        self.sessions_btn.clicked.connect(self.dbManager.show_sessions)
+        tools_menu = QMenu(self)
+        tools_menu.addAction(
+            tr('Sessions...'), self.dbManager.show_sessions)
+        tools_menu.addAction(
+            tr('Extensions...'), self.dbManager.show_extensions)
+        tools_menu.addAction(
+            tr('Verify PostGIS'), self.dbManager.check_postgis_in_db)
+        self.tools_btn.setMenu(tools_menu)
         self.add_obj_btn.clicked.connect(self.dbManager.add_db_object)
         self.edit_obj_btn.clicked.connect(self.dbManager.edit_db_object)
         self.remove_obj_btn.clicked.connect(self.dbManager.remove_db_object)
@@ -44,13 +50,10 @@ class DBManagerMenu_UI(QDialog, FORM_CLASS):
         self.add_conn_btn.clicked.connect(self.dbManager.add_connection)
         self.edit_conn_btn.clicked.connect(self.dbManager.edit_connection)
         self.remove_conn_btn.clicked.connect(self.dbManager.delete_connection)
-        self.db_obj_treeview.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.db_obj_treeview.setContextMenuPolicy(
+            Qt.ContextMenuPolicy.CustomContextMenu)
         self.db_obj_treeview.customContextMenuRequested.connect(
             lambda: self.db_obj_treeview.selectionModel().clearSelection())
-
-    def run_dialog(self) -> None:
-        self.show()
-        self.exec()
 
     def apply_filter(self, text: str) -> None:
         pattern = (text or '').strip().lower()
@@ -87,9 +90,6 @@ class DBManagerMenu_UI(QDialog, FORM_CLASS):
         server_connection = self.dbManager.server_connection
         if not server_connection:
             return {}
-        table = self.db_obj_treeview
-        table.clear()
-        model = table.model()
         progress_bar = create_progress_bar(
             0,
             txt=tr('Loading server structure...'),
@@ -106,15 +106,61 @@ class DBManagerMenu_UI(QDialog, FORM_CLASS):
             db_dict[db_name] = get_schema_tables(db_connection)
             tooltips[db_name] = self.database_tooltip(db_connection)
             QApplication.processEvents()
-        fill_item(table.invisibleRootItem(), db_dict)
-        for index in range(table.topLevelItemCount()):
-            item = table.topLevelItem(index)
-            item.setToolTip(0, tooltips.get(item.text(0), ''))
-        model.setHeaderData(0, 1, tr('Databases'))
+        self.fill_tree(db_dict, tooltips)
         self.show_server_info(server_connection, len(db_dict))
         self.apply_filter(self.filter_lineedit.value())
         progress_bar.close()
         return db_dict
+
+    def fill_tree(self, db_dict: dict, tooltips: dict) -> None:
+        table = self.db_obj_treeview
+        table.clear()
+        self.tooltips = tooltips
+        fill_item(table.invisibleRootItem(), db_dict)
+        for index in range(table.topLevelItemCount()):
+            item = table.topLevelItem(index)
+            item.setToolTip(0, tooltips.get(item.text(0), ''))
+        table.model().setHeaderData(
+            0, Qt.Orientation.Horizontal, tr('Databases'))
+
+    def tree_items(self, parent=None):
+        if parent is None:
+            parent = self.db_obj_treeview.invisibleRootItem()
+        for index in range(parent.childCount()):
+            child = parent.child(index)
+            yield child
+            yield from self.tree_items(child)
+
+    def item_path(self, item) -> tuple:
+        path = []
+        while item is not None:
+            path.insert(0, item.text(0))
+            item = item.parent()
+        return tuple(path)
+
+    def tree_state(self) -> dict:
+        current = self.db_obj_treeview.currentItem()
+        return {
+            'tooltips': self.tooltips,
+            'info': self.server_info_label.text(),
+            'filter': self.filter_lineedit.value() or '',
+            'expanded': {self.item_path(item) for item in self.tree_items()
+                         if item.isExpanded()},
+            'selected': self.item_path(current) if current else None}
+
+    def restore_tree(self, db_dict: dict, state: dict) -> None:
+        self.fill_tree(db_dict, state.get('tooltips', {}))
+        self.server_info_label.setText(state.get('info', ''))
+        self.filter_lineedit.setValue(state.get('filter', ''))
+        self.apply_filter(self.filter_lineedit.value())
+        expanded = state.get('expanded')
+        for item in self.tree_items():
+            path = self.item_path(item)
+            if expanded is not None:
+                item.setExpanded(path in expanded)
+            if path == state.get('selected'):
+                self.db_obj_treeview.setCurrentItem(item)
+                self.db_obj_treeview.scrollToItem(item)
 
     def database_tooltip(self, connection) -> str:
         rows = make_query(connection, database_info_query)

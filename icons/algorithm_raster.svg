@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+<g fill="#8496ab" stroke="#415a75" stroke-width="0.7">
+<rect x="8.5" y="1" width="3" height="4" rx="0.6"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(45 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(90 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(135 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(180 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(225 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(270 10 10)"/>
+<rect x="8.5" y="1" width="3" height="4" rx="0.6" transform="rotate(315 10 10)"/>
+</g>
+<path d="M10 3.6 A6.4 6.4 0 1 0 10.01 3.6 Z M10 7.4 A2.6 2.6 0 1 1 9.99 7.4 Z" fill="#8496ab" fill-rule="evenodd" stroke="#415a75" stroke-width="0.7"/>
+<rect x="12" y="12" width="11" height="11" fill="#bacee3"/>
+<path d="M12 12 H17.5 V17.5 H12 Z M17.5 17.5 H23 V23 H17.5 Z" fill="#415a75"/>
+<rect x="12" y="12" width="11" height="11" fill="none" stroke="#415a75" stroke-width="1.2"/>
+</svg>

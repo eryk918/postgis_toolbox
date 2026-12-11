@@ -52,6 +52,10 @@ from .RasterAlgorithms.PostGISToolboxRasterVectorize import \
     PostGISToolboxRasterVectorize
 from .RasterAlgorithms.PostGISToolboxRasterZonalStatistics import \
     PostGISToolboxRasterZonalStatistics
+from .VectorAlgorithms.PostGISToolboxVectorReproject import \
+    PostGISToolboxVectorReproject
+from .RasterAlgorithms.PostGISToolboxRasterSample import \
+    PostGISToolboxRasterSample
 from .utils import tr, plugin_dir_name, main_plugin_icon
 
 pluginPath = os.path.dirname(__file__)
@@ -91,6 +95,8 @@ class PostGISToolboxProvider(QgsProcessingProvider):
         self.addAlgorithm(PostGISToolboxRasterTerrain())
         self.addAlgorithm(PostGISToolboxRasterVectorize())
         self.addAlgorithm(PostGISToolboxRasterZonalStatistics())
+        self.addAlgorithm(PostGISToolboxVectorReproject())
+        self.addAlgorithm(PostGISToolboxRasterSample())
 
     def id(self):
         return plugin_dir_name

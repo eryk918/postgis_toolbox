@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import os
+from functools import partial
 from typing import List, Optional
 
 from qgis.PyQt.QtWidgets import QComboBox, QPushButton, QWidget
@@ -8,16 +9,20 @@ from qgis.gui import QgsGui
 
 from .UI.db_manager_add import DBManagerAdd_UI
 from .UI.db_manager_menu import DBManagerMenu_UI
+from .UI.extensions_dialog import ExtensionsDialog
 from .UI.sessions_dialog import SessionsDialog
 from .db_utils.db_utils import get_postgis_version_extended_query, \
     get_postgis_version_query, create_schema, create_db, alter_schema, \
     alter_db, remove_schema, remove_db, get_dbs_query, sessions_query, \
-    cancel_backend_query, terminate_backend_query
+    cancel_backend_query, terminate_backend_query, extensions_query, \
+    activity_query, \
+    create_extension, update_extension, drop_extension
 from ..utils import project, iface, make_query, ask_question, \
     show_error, show_info, create_progress_bar, get_active_db_info, \
     check_connection, tr, get_schema_names, \
     delete_item_from_combo, get_connection_names, create_connection, \
-    connection_for_database, postgres_metadata, read_setting, Qt
+    connection_for_database, postgres_metadata, read_setting, Qt, \
+    database_name
 
 
 class DBManager:
@@ -31,17 +36,45 @@ class DBManager:
         self.plugin_dir = self.main.plugin_dir
         self.db = self.main.db
         self.server_connection = None
+        self.server_name = ''
         self.fetched_dbs = {}
+        self.tree_state = {}
         self.source_widget = None
         self.sessions_dialog = None
+        self.dlg = None
 
     def run(self) -> None:
+        if self.dlg is not None and self.dlg.isVisible():
+            self.dlg.raise_()
+            self.dlg.activateWindow()
+            return
         self.source_widget = None
         self.sessions_dialog = None
+        self.db = self.main.db
         self.dlg = DBManagerMenu_UI(self, self.dialog_parent)
         self.dlg.setup_dialog()
         self.fetch_connections()
-        self.dlg.run_dialog()
+        self.dlg.show()
+        self.restore_server()
+        self.dlg.exec()
+        self.tree_state = self.dlg.tree_state()
+
+    def restore_server(self) -> None:
+        combo = self.dlg.connection_cbbx
+        index = combo.findText(self.server_name) if self.server_name else -1
+        if index != -1 and check_connection(self.server_connection):
+            combo.setCurrentIndex(index)
+            self.dlg.restore_tree(self.fetched_dbs, self.tree_state)
+            return
+        self.server_connection = None
+        self.server_name = ''
+        self.fetched_dbs = {}
+        if self.main.db is None or not self.main.connection_name \
+                or combo.currentText() != self.main.connection_name:
+            return
+        self.connect_server()
+        if self.server_connection:
+            self.dlg.select_database_item(database_name(self.main.db))
 
     def fetch_connections(self, selected_name: str = None) -> None:
         self.dlg.connection_cbbx.clear()
@@ -59,7 +92,8 @@ class DBManager:
             if provider is None:
                 return None
             self.source_widget = provider.createDataSourceWidget(
-                self.dlg, Qt.Widget, QgsProviderRegistry.WidgetMode.Embedded)
+                self.dlg, Qt.WindowType.Widget,
+                QgsProviderRegistry.WidgetMode.Embedded)
             self.source_widget.hide()
             self.source_widget.connectionsChanged.connect(
                 self.connections_changed)
@@ -115,10 +149,14 @@ class DBManager:
             if current_server else None
         if check_connection(self.server_connection):
             progressbar.close()
+            self.server_name = current_server
+            if self.sessions_dialog is not None:
+                self.sessions_dialog.reset_activity()
             self.fetched_dbs = self.dlg.load_server_structure()
         else:
             progressbar.close()
             self.server_connection = None
+            self.server_name = ''
             show_error(
                 self.dlg,
                 tr('Failed to connect.'))
@@ -265,6 +303,9 @@ class DBManager:
                        tr('Reading the sessions failed.'))
             return
         self.sessions_dialog.fill([tuple(row) for row in rows])
+        stats = make_query(connection, activity_query)
+        if stats is not None:
+            self.sessions_dialog.add_activity([tuple(row) for row in stats])
 
     def cancel_query(self, pid: int) -> None:
         connection = self.sessions_connection()
@@ -288,6 +329,61 @@ class DBManager:
             show_error(self.sessions_dialog,
                        tr('Terminating the session failed.'))
         self.refresh_sessions()
+
+    def extensions_connection(self):
+        path = self.selected_tree_path()
+        if self.server_connection and path and path[-1] in self.fetched_dbs:
+            return connection_for_database(self.server_connection, path[-1])
+        return self.main.db
+
+    def show_extensions(self) -> None:
+        connection = self.extensions_connection()
+        if not check_connection(connection):
+            show_error(
+                self.dlg,
+                tr('Select a database in the tree or set an active '
+                   'database first.'))
+            return
+        dialog = ExtensionsDialog(database_name(connection), self.dlg)
+        dialog.install_requested.connect(partial(
+            self.change_extension, dialog, connection, create_extension,
+            tr('Installing the extension failed. '
+               'The SQL log has the details.')))
+        dialog.update_requested.connect(partial(
+            self.change_extension, dialog, connection, update_extension,
+            tr('Updating the extension failed. '
+               'The SQL log has the details.')))
+        dialog.remove_requested.connect(
+            partial(self.remove_extension, dialog, connection))
+        self.load_extensions(dialog, connection)
+        dialog.exec()
+
+    def load_extensions(self, dialog: ExtensionsDialog, connection) -> None:
+        rows = make_query(connection, extensions_query)
+        if rows is None:
+            show_error(dialog, tr('Reading the extensions failed.'))
+            return
+        dialog.fill([tuple(row) for row in rows])
+
+    def change_extension(self, dialog: ExtensionsDialog, connection,
+                         operation, error: str, name: str) -> None:
+        if not name:
+            return
+        if not operation(connection, name):
+            show_error(dialog, error)
+        self.load_extensions(dialog, connection)
+
+    def remove_extension(self, dialog: ExtensionsDialog, connection,
+                         name: str) -> None:
+        if not name or not ask_question(
+                dialog,
+                tr('Remove the extension "{0}" from this database?\n'
+                   'Its functions and types will be gone.').format(name)):
+            return
+        self.change_extension(
+            dialog, connection, drop_extension,
+            tr('Removing the extension failed, most likely because other '
+               'objects depend on it. The SQL log has the details.'), name)
 
     def add_db_object(self) -> None:
         path = self.selected_tree_path()
@@ -382,6 +478,7 @@ class DBManager:
                 self.dlg,
                 tr('Successfully added "%s".') % schema_name)
             self.connect_server()
+            self.main.refresh_algorithms()
         else:
             show_error(
                 self.dlg,
@@ -413,6 +510,7 @@ class DBManager:
                 tr('Successfully renamed "{0}" to "{1}".').format(
                     self.old_name, schema_name))
             self.connect_server()
+            self.main.refresh_algorithms()
         else:
             show_error(
                 self.dlg,
@@ -439,6 +537,7 @@ class DBManager:
                 self.dlg,
                 tr('Successfully removed "%s" schema.') % self.old_name)
             self.connect_server()
+            self.main.refresh_algorithms()
         else:
             show_error(
                 self.dlg,

@@ -9,6 +9,7 @@ from ..utils import tr
 
 
 class PostGISToolboxRasterReproject(PostGISToolboxAlgorithm):
+    HELP_PAGE = 'RT_ST_Transform'
     INPUT = 'INPUT'
     OUTPUTCRS = 'OUTPUTCRS'
     CREATE_OVERVIEWS = 'CREATE_OVERVIEWS'
@@ -20,11 +21,10 @@ class PostGISToolboxRasterReproject(PostGISToolboxAlgorithm):
             self.OUTPUTCRS, tr('Output layer CRS')))
         self.addParameter(QgsProcessingParameterBoolean(
             self.CREATE_OVERVIEWS, tr('Create raster overviews'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('reprojected_layer', raster=True)
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         schema, table, rast_column = self.layer_table(raster_layer)
@@ -75,6 +75,16 @@ class PostGISToolboxRasterReproject(PostGISToolboxAlgorithm):
 
     def displayName(self):
         return tr('Reproject')
+
+    def shortDescription(self):
+        return tr('Reprojects a raster to another coordinate system.')
+
+    def help_text(self):
+        return tr(
+            'Transforms every tile of the input raster to the chosen '
+            'coordinate system with ST_Transform. The coordinate system must '
+            'be known to the database, so present in the spatial_ref_sys '
+            'table.')
 
     def group(self):
         return tr('Raster')

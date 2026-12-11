@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 import tempfile
+from typing import Optional
 
-from qgis.core import QgsWkbTypes, QgsVectorLayer, QgsVectorFileWriter, \
+from qgis.core import Qgis, QgsVectorLayer, QgsVectorFileWriter, \
     QgsCoordinateTransformContext
 
 vector_extensions = [
@@ -17,10 +18,20 @@ simple_vector_extensions = [
 ]
 
 none_geometry_types = (
-    QgsWkbTypes.Unknown,
-    QgsWkbTypes.NoGeometry,
-    QgsWkbTypes.NullGeometry
+    Qgis.WkbType.Unknown,
+    Qgis.WkbType.NoGeometry
 )
+
+
+def save_temporary_copy(layer: QgsVectorLayer) -> Optional[str]:
+    out_file_path = f'{tempfile.NamedTemporaryFile().name}.gpkg'
+    save_options = QgsVectorFileWriter.SaveVectorOptions()
+    save_options.driverName = 'GPKG'
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(
+        layer, out_file_path, QgsCoordinateTransformContext(), save_options)
+    if result[0] != QgsVectorFileWriter.WriterError.NoError:
+        return None
+    return out_file_path
 
 
 def check_for_duplicate_id_column(input_layer_path: str) -> str:

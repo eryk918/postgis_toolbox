@@ -1,16 +1,14 @@
 # -*- coding: utf-8 -*-
 import functools
+import importlib
+import importlib.util
 import os
+import re
 from typing import List, Optional
 
-from db_manager.db_manager import DBManager
-from db_manager.db_plugins.plugin import BaseError
-from db_manager.dlg_db_error import DlgDbError
-from db_manager.dlg_query_builder import QueryBuilderDlg
-from db_manager.dlg_sql_window import DlgSqlWindow
 from qgis.PyQt.QtCore import QModelIndex
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QPushButton, QHBoxLayout
+from qgis.PyQt.QtWidgets import QPushButton, QHBoxLayout, QDialog
 from qgis.core import Qgis
 from qgis.gui import QgisInterface
 
@@ -19,6 +17,34 @@ from .UI.PostGISHelpDialog import PostGISHelpDialog
 from ..utils import tr, plugin_dir, plugin_name, Qt, ask_question
 
 QUERY_EDITOR_ICON = os.path.join(plugin_dir, 'icons', 'query_editor.svg')
+DB_MANAGER_PACKAGES = ('db_manager', 'db_manager_community')
+
+
+def db_manager_package() -> str:
+    importlib.invalidate_caches()
+    for package in DB_MANAGER_PACKAGES:
+        try:
+            if importlib.util.find_spec(f'{package}.db_manager') is not None:
+                return package
+        except ImportError:
+            continue
+    raise ImportError('DB Manager')
+
+
+def db_manager_class(package: str, module: str, name: str) -> type:
+    return getattr(importlib.import_module(f'{package}.{module}'), name)
+
+
+DB_MANAGER_PACKAGE = db_manager_package()
+DBManager = db_manager_class(DB_MANAGER_PACKAGE, 'db_manager', 'DBManager')
+BaseError = db_manager_class(
+    DB_MANAGER_PACKAGE, 'db_plugins.plugin', 'BaseError')
+DlgDbError = db_manager_class(
+    DB_MANAGER_PACKAGE, 'dlg_db_error', 'DlgDbError')
+QueryBuilderDlg = db_manager_class(
+    DB_MANAGER_PACKAGE, 'dlg_query_builder', 'QueryBuilderDlg')
+DlgSqlWindow = db_manager_class(
+    DB_MANAGER_PACKAGE, 'dlg_sql_window', 'DlgSqlWindow')
 
 
 class CustomQueryBuilder(QueryBuilderDlg):
@@ -99,6 +125,37 @@ class CustomDbSqlWindow(DlgSqlWindow):
             self.buttonLayout.indexOf(self.btnCreateView) + 1,
             self.btnCreateTable)
         self.btnCreateTable.clicked.connect(self.create_table)
+        self.explain_prefix = ''
+        self.btnExplain = QPushButton(tr('Explain analyze'), self)
+        self.btnExplain.setObjectName('btnExplain')
+        self.btnExplain.setToolTip(tr(
+            'Run the query with EXPLAIN (ANALYZE, BUFFERS) and show its '
+            'execution plan'))
+        self.buttonLayout.insertWidget(
+            self.buttonLayout.indexOf(self.btnExecute) + 1, self.btnExplain)
+        self.btnExplain.clicked.connect(self.explain_query)
+
+    def _getExecutableSqlQuery(self) -> str:
+        return self.explain_prefix + super()._getExecutableSqlQuery()
+
+    def explain_query(self) -> None:
+        sql = self._getExecutableSqlQuery()
+        if not sql:
+            return
+        if re.match(r'\s*explain\b', sql, re.IGNORECASE):
+            self.executeSql()
+            return
+        if not re.match(r'\s*(select|with|values|table)\b', sql,
+                        re.IGNORECASE) and not ask_question(
+                self,
+                tr('EXPLAIN ANALYZE really executes the statement, so it '
+                   'will change the data. Continue?')):
+            return
+        self.explain_prefix = 'EXPLAIN (ANALYZE, BUFFERS) '
+        try:
+            self.executeSql()
+        finally:
+            self.explain_prefix = ''
 
     def schema_names(self) -> List[str]:
         schemas = self.db.schemas()
@@ -108,7 +165,7 @@ class CustomDbSqlWindow(DlgSqlWindow):
 
     def ask_object_name(self, title: str, label: str) -> tuple:
         dialog = NewObjectDialog(title, label, self.schema_names(), self)
-        if dialog.exec() != NewObjectDialog.Accepted:
+        if dialog.exec() != QDialog.DialogCode.Accepted:
             return None, None
         return dialog.schema_name(), dialog.object_name()
 
@@ -141,7 +198,7 @@ class CustomDbSqlWindow(DlgSqlWindow):
         dialog = CustomQueryBuilder(
             self.iface, self.db, self, reset=self.queryBuilderFirst)
         self.queryBuilderFirst = False
-        if dialog.exec() == CustomQueryBuilder.Accepted:
+        if dialog.exec() == QDialog.DialogCode.Accepted:
             self.editSql.setText(dialog.query)
 
 
@@ -184,7 +241,7 @@ class FilteredDBManager(DBManager):
         if db is None:
             self.infoBar.pushMessage(
                 tr('No database selected or you are not connected to it.'),
-                Qgis.Info, self.iface.messageTimeout())
+                Qgis.MessageLevel.Info, self.iface.messageTimeout())
             self.tabs.setCurrentIndex(0)
             return None
         query = CustomDbSqlWindow(self.iface, db, self)
@@ -208,7 +265,8 @@ class FilteredDBManagerPlugin:
             self.dlg.destroyed.connect(self.on_destroyed)
         self.dlg.show()
         self.dlg.raise_()
-        self.dlg.setWindowState(self.dlg.windowState() & ~Qt.WindowMinimized)
+        self.dlg.setWindowState(
+            self.dlg.windowState() & ~Qt.WindowState.WindowMinimized)
         self.dlg.activateWindow()
         return self.dlg
 

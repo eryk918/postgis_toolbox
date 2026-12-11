@@ -9,6 +9,7 @@ from ..utils import tr
 
 
 class PostGISToolboxVectorGeneratePolygonFromPoints(PostGISToolboxAlgorithm):
+    HELP_PAGE = 'ST_ConcaveHull'
     INPUT = 'INPUT'
     CONCAVITY_RATIO = 'CONCAVITY_RATIO'
     ALLOW_HOLES = 'ALLOW_HOLES'
@@ -16,21 +17,21 @@ class PostGISToolboxVectorGeneratePolygonFromPoints(PostGISToolboxAlgorithm):
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterVectorLayer(
             self.INPUT, tr('Input point layer'),
-            types=[QgsProcessing.TypeVectorPoint]))
+            types=[QgsProcessing.SourceType.TypeVectorPoint]))
+        self.add_selected_parameter()
         self.addParameter(QgsProcessingParameterNumber(
             self.CONCAVITY_RATIO, tr('Concavity ratio'),
-            type=QgsProcessingParameterNumber.Double, defaultValue=0.4,
+            type=QgsProcessingParameterNumber.Type.Double, defaultValue=0.4,
             minValue=0, maxValue=1))
         self.addParameter(QgsProcessingParameterBoolean(
             self.ALLOW_HOLES, tr('Allow holes?'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('polygon_from_points')
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         input_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection)
-        schema, table, geom_column = self.layer_table(input_layer)
+        source, geom_column = self.input_source(input_layer)
         concavity_ratio = self.parameterAsDouble(
             parameters, self.CONCAVITY_RATIO, context)
         allow_holes = self.parameterAsBool(
@@ -42,7 +43,7 @@ class PostGISToolboxVectorGeneratePolygonFromPoints(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_polygon_query(
-            out_schema, out_table, schema, table, geom_column,
+            out_schema, out_table, source, geom_column,
             concavity_ratio, allow_holes), feedback)
         feedback.setProgress(80)
         self.create_geometry_index(connection, out_schema, out_table, feedback)
@@ -60,7 +61,7 @@ class PostGISToolboxVectorGeneratePolygonFromPoints(PostGISToolboxAlgorithm):
         }
 
     def generate_polygon_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, source: str,
             geom_column: str, concavity_ratio: float,
             allow_holes: bool) -> str:
         return f'''
@@ -68,7 +69,7 @@ class PostGISToolboxVectorGeneratePolygonFromPoints(PostGISToolboxAlgorithm):
                 SELECT ST_ConcaveHull(
                     ST_Union({quote_identifier(geom_column)}),
                     {concavity_ratio}, {allow_holes}) AS "geom"
-                FROM {qualified_name(schema, table)}
+                FROM {source} AS source_table
             );
         '''
 
@@ -77,6 +78,16 @@ class PostGISToolboxVectorGeneratePolygonFromPoints(PostGISToolboxAlgorithm):
 
     def displayName(self):
         return tr('Generate polygon from points')
+
+    def shortDescription(self):
+        return tr('Creates a concave hull around points.')
+
+    def help_text(self):
+        return tr(
+            'Creates one polygon enclosing all points of the input layer '
+            'with ST_ConcaveHull. The concavity ratio goes from 0 for the '
+            'tightest shape to 1 for the convex hull. Allowing holes lets '
+            'the polygon have empty areas inside.')
 
     def group(self):
         return tr('Vector')

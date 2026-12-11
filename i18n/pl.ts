@@ -307,6 +307,11 @@ Opcja kafelkowania została wymuszona.</translation>
         <translation>Brak połączenia z bazą PostGIS.</translation>
     </message>
     <message>
+        <location filename="../postgis_toolbox.py" line="260"/>
+        <source>The query editor needs the &quot;DB Manager (community)&quot; plugin, which is no longer installed with QGIS. Install it from the plugin manager and try again.</source>
+        <translation>Edytor zapytań wymaga wtyczki „DB Manager (community)”, która nie jest już instalowana razem z QGIS. Zainstaluj ją w menedżerze wtyczek i spróbuj ponownie.</translation>
+    </message>
+    <message>
         <location filename="../DBManager/DBManager.py" line="104"/>
         <source>Trying to connect...</source>
         <translation>Próba połączenia...</translation>
@@ -605,43 +610,35 @@ Czy chcesz kontynuować?</translation>
     <message>
         <location filename="../VectorAlgorithms/PostGISToolboxVectorGeneraterPolygonByPoints.py" line="59"/>
         <source>Concavity ratio</source>
-        <translation type="unfinished">Stopień wklęsłości</translation>
-    </message>
-    <message>
-        <source>Database connection</source>
-        <translation>Połączenie z bazą danych</translation>
+        <translation>Współczynnik wklęsłości</translation>
     </message>
     <message>
         <source>Output layer</source>
         <translation>Warstwa wynikowa</translation>
     </message>
     <message>
-        <source>No database connection selected.</source>
-        <translation>Nie wybrano połączenia z bazą danych.</translation>
+        <source>Table &quot;{0}&quot;.&quot;{1}&quot; already exists.</source>
+        <translation>Tabela &quot;{0}&quot;.&quot;{1}&quot; już istnieje.</translation>
     </message>
     <message>
-        <source>Table "{0}"."{1}" already exists.</source>
-        <translation>Tabela "{0}"."{1}" już istnieje.</translation>
+        <source>Layer &quot;{0}&quot; is not a PostGIS layer ({1}).</source>
+        <translation>Warstwa &quot;{0}&quot; nie jest warstwą PostGIS ({1}).</translation>
     </message>
     <message>
-        <source>Layer "{0}" is not a PostGIS layer.</source>
-        <translation>Warstwa "{0}" nie jest warstwą PostGIS.</translation>
+        <source>Layer &quot;{0}&quot; is not stored in the active database ({1}).</source>
+        <translation>Warstwa &quot;{0}&quot; nie znajduje się w aktywnej bazie danych ({1}).</translation>
     </message>
     <message>
-        <source>Layer "{0}" is not stored in the selected database.</source>
-        <translation>Warstwa "{0}" nie znajduje się w wybranej bazie danych.</translation>
-    </message>
-    <message>
-        <source>Output layer "{0}" is not valid.</source>
-        <translation>Warstwa wynikowa "{0}" jest nieprawidłowa.</translation>
+        <source>Output layer &quot;{0}&quot; is not valid.</source>
+        <translation>Warstwa wynikowa &quot;{0}&quot; jest nieprawidłowa.</translation>
     </message>
     <message>
         <source>Input layers must have the same geometry type.</source>
         <translation>Warstwy wejściowe muszą mieć ten sam typ geometrii.</translation>
     </message>
     <message>
-        <source>Mask layer "{0}" has no geometry.</source>
-        <translation>Warstwa maski "{0}" nie ma geometrii.</translation>
+        <source>Mask layer &quot;{0}&quot; has no geometry.</source>
+        <translation>Warstwa maski &quot;{0}&quot; nie ma geometrii.</translation>
     </message>
     <message>
         <source>Output CRS has no SRID known to PostGIS.</source>
@@ -913,11 +910,11 @@ Czy chcesz kontynuować?</translation>
     </message>
     <message>
         <source>Failed to load the layer &quot;{0}&quot;.</source>
-        <translation>Nie udało się wczytać warstwy "{0}".</translation>
+        <translation>Nie udało się wczytać warstwy &quot;{0}&quot;.</translation>
     </message>
     <message>
         <source>Enter a new name for &quot;{0}&quot;</source>
-        <translation>Podaj nową nazwę dla "{0}"</translation>
+        <translation>Podaj nową nazwę dla &quot;{0}&quot;</translation>
     </message>
     <message>
         <source>Table name...</source>
@@ -935,7 +932,7 @@ Tej operacji nie można cofnąć.</translation>
     </message>
     <message>
         <source>Successfully dropped &quot;{0}&quot;.</source>
-        <translation>Pomyślnie usunięto "{0}".</translation>
+        <translation>Pomyślnie usunięto &quot;{0}&quot;.</translation>
     </message>
     <message>
         <source>An error occurred while dropping the table.</source>
@@ -1376,8 +1373,8 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Najpierw połącz się z serwerem.</translation>
     </message>
     <message>
-        <source>Copied "{0}" to {1} as {2}.{3}.</source>
-        <translation>Skopiowano "{0}" do {1} jako {2}.{3}.</translation>
+        <source>Copied &quot;{0}&quot; to {1} as {2}.{3}.</source>
+        <translation>Skopiowano &quot;{0}&quot; do {1} jako {2}.{3}.</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1388,20 +1385,20 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Kopiuj do innej bazy...</translation>
     </message>
     <message>
-        <source>Copying "{0}" to {1}</source>
-        <translation>Kopiowanie "{0}" do {1}</translation>
+        <source>Copying &quot;{0}&quot; to {1}</source>
+        <translation>Kopiowanie &quot;{0}&quot; do {1}</translation>
     </message>
     <message>
         <source>Degrees</source>
         <translation>Stopnie</translation>
     </message>
     <message>
-        <source>Delete the project "{0}" from the database?</source>
-        <translation>Usunąć projekt "{0}" z bazy danych?</translation>
+        <source>Delete the project &quot;{0}&quot; from the database?</source>
+        <translation>Usunąć projekt &quot;{0}&quot; z bazy danych?</translation>
     </message>
     <message>
-        <source>Delete the style "{0}"?</source>
-        <translation>Usunąć styl "{0}"?</translation>
+        <source>Delete the style &quot;{0}&quot;?</source>
+        <translation>Usunąć styl &quot;{0}&quot;?</translation>
     </message>
     <message>
         <source>Deleting the project failed.</source>
@@ -1472,16 +1469,16 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Nie wybrano warstwy</translation>
     </message>
     <message>
-        <source>No projects are stored in this schema yet. "Save current project" creates the qgis_projects table.</source>
-        <translation>W tym schemacie nie ma jeszcze projektów. "Zapisz bieżący projekt" utworzy tabelę qgis_projects.</translation>
+        <source>No projects are stored in this schema yet. &quot;Save current project&quot; creates the qgis_projects table.</source>
+        <translation>W tym schemacie nie ma jeszcze projektów. &quot;Zapisz bieżący projekt&quot; utworzy tabelę qgis_projects.</translation>
     </message>
     <message>
         <source>This QGIS build has no PostgreSQL project storage.</source>
         <translation>Ta wersja QGIS nie obsługuje projektów w PostgreSQL.</translation>
     </message>
     <message>
-        <source>Opening the project "{0}" failed.</source>
-        <translation>Otwarcie projektu "{0}" nie powiodło się.</translation>
+        <source>Opening the project &quot;{0}&quot; failed.</source>
+        <translation>Otwarcie projektu &quot;{0}&quot; nie powiodło się.</translation>
     </message>
     <message>
         <source>Percent</source>
@@ -1504,16 +1501,16 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Zachowaj topologię</translation>
     </message>
     <message>
-        <source>Privileges in schema "{0}" updated.</source>
-        <translation>Zaktualizowano uprawnienia w schemacie "{0}".</translation>
+        <source>Privileges in schema &quot;{0}&quot; updated.</source>
+        <translation>Zaktualizowano uprawnienia w schemacie &quot;{0}&quot;.</translation>
     </message>
     <message>
-        <source>Project "{0}" already exists. Overwrite it?</source>
-        <translation>Projekt "{0}" już istnieje. Nadpisać go?</translation>
+        <source>Project &quot;{0}&quot; already exists. Overwrite it?</source>
+        <translation>Projekt &quot;{0}&quot; już istnieje. Nadpisać go?</translation>
     </message>
     <message>
-        <source>Project "{0}" saved to the database.</source>
-        <translation>Projekt "{0}" zapisano w bazie danych.</translation>
+        <source>Project &quot;{0}&quot; saved to the database.</source>
+        <translation>Projekt &quot;{0}&quot; zapisano w bazie danych.</translation>
     </message>
     <message>
         <source>Projects in database</source>
@@ -1536,6 +1533,10 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
         <translation>Zapis projektu do bazy danych nie powiódł się.</translation>
     </message>
     <message>
+        <source>Unknown error</source>
+        <translation>Nieznany błąd</translation>
+    </message>
+    <message>
         <source>Saving the style failed: {0}</source>
         <translation>Zapis stylu nie powiódł się: {0}</translation>
     </message>
@@ -1553,11 +1554,11 @@ Wiersze, których nie da się przekonwertować, przerwą operację.</translation
     </message>
     <message>
         <source>Slope</source>
-        <translation>Spadki</translation>
+        <translation>Nachylenie</translation>
     </message>
     <message>
         <source>Slope units</source>
-        <translation>Jednostki spadku</translation>
+        <translation>Jednostki nachylenia</translation>
     </message>
     <message>
         <source>Snapping tolerance</source>
@@ -1583,9 +1584,9 @@ Jej otwarta transakcja zostanie wycofana.</translation>
     </message>
     <message>
         <source>The current project has unsaved changes.
-Open "{0}" anyway?</source>
+Open &quot;{0}&quot; anyway?</source>
         <translation>Bieżący projekt ma niezapisane zmiany.
-Mimo to otworzyć "{0}"?</translation>
+Mimo to otworzyć &quot;{0}&quot;?</translation>
     </message>
     <message>
         <source>The target is the same as the source table.</source>
@@ -1605,7 +1606,7 @@ Mimo to otworzyć "{0}"?</translation>
     </message>
     <message>
         <source>Voronoi polygons</source>
-        <translation>Poligony Voronoi</translation>
+        <translation>Poligony Voronoi&apos;a</translation>
     </message>
     <message>
         <source>Yes</source>
@@ -1634,6 +1635,618 @@ Mimo to otworzyć "{0}"?</translation>
     <message>
         <source>{0} session(s), {1} active, {2} blocked</source>
         <translation>Sesje: {0}, aktywne: {1}, zablokowane: {2}</translation>
+    </message>
+    <message>
+        <source>The algorithm works on the active database of PostGIS Toolbox. Input layers have to be PostGIS layers stored in it.</source>
+        <translation>Algorytm działa na aktywnej bazie PostGIS Toolbox. Warstwy wejściowe muszą być warstwami PostGIS zapisanymi w tej bazie.</translation>
+    </message>
+    <message>
+        <source>Set an active database in PostGIS Toolbox first.</source>
+        <translation>Najpierw ustaw aktywną bazę w PostGIS Toolbox.</translation>
+    </message>
+    <message>
+        <source>The result is saved as a new table in the chosen schema of that database. When overwriting is enabled, an existing table with the same name is dropped first.</source>
+        <translation>Wynik trafia do nowej tabeli w wybranym schemacie tej bazy. Przy włączonym nadpisywaniu istniejąca tabela o tej samej nazwie jest najpierw usuwana.</translation>
+    </message>
+    <message>
+        <source>Merges features sharing a value in the chosen column into one feature.</source>
+        <translation>Łączy obiekty o tej samej wartości w wybranej kolumnie w jeden obiekt.</translation>
+    </message>
+    <message>
+        <source>Groups features by the values of the chosen column and merges the geometries of each group with ST_Union. The remaining columns are kept as text with the distinct values of the group separated by commas.</source>
+        <translation>Grupuje obiekty według wartości wybranej kolumny i łączy geometrie każdej grupy funkcją ST_Union. Pozostałe kolumny zostają zapisane jako tekst z unikalnymi wartościami grupy rozdzielonymi przecinkami.</translation>
+    </message>
+    <message>
+        <source>Creates buffer polygons around features.</source>
+        <translation>Tworzy poligony buforów wokół obiektów.</translation>
+    </message>
+    <message>
+        <source>Creates a polygon around every feature of the input layer with ST_Buffer. The buffer size is given in the units of the layer coordinate system, so in degrees for geographic systems. The chosen columns are copied to the result.</source>
+        <translation>Tworzy poligon wokół każdego obiektu warstwy wejściowej funkcją ST_Buffer. Rozmiar bufora podaje się w jednostkach układu współrzędnych warstwy, czyli w stopniach dla układów geograficznych. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Creates one point for every feature.</source>
+        <translation>Tworzy jeden punkt dla każdego obiektu.</translation>
+    </message>
+    <message>
+        <source>Creates a point for every feature of the input layer. Centroid uses ST_Centroid and the point may fall outside the feature; Point on surface uses ST_PointOnSurface and the point always lies on the feature. The chosen columns are copied to the result.</source>
+        <translation>Tworzy punkt dla każdego obiektu warstwy wejściowej. Centroid używa ST_Centroid i punkt może wypaść poza obiektem; Punkt na powierzchni używa ST_PointOnSurface i punkt zawsze leży na obiekcie. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Cuts features to the shape of another layer.</source>
+        <translation>Przycina obiekty do kształtu innej warstwy.</translation>
+    </message>
+    <message>
+        <source>Cuts the features of the input layer to the features of the second layer with ST_Intersection. One feature is written for every pair of matching features. With the Intersects relation every feature sharing any space with the second layer is clipped, also lines crossing a polygon. Contains or overlaps takes only pairs where one feature lies inside the other or both partly overlap, which skips lines crossing a polygon. Parts of another geometry type, such as a point where two polygons touch, are left out. If the layers use different coordinate systems, the second one is transformed to the system of the input layer. The chosen columns are copied to the result.</source>
+        <translation>Przycina obiekty warstwy wejściowej do obiektów drugiej warstwy funkcją ST_Intersection. Dla każdej pary pasujących obiektów powstaje jeden obiekt. Relacja Przecina przycina każdy obiekt mający jakąkolwiek część wspólną z drugą warstwą, także linie przecinające poligon. Zawiera lub nachodzi bierze tylko pary, w których jeden obiekt leży wewnątrz drugiego albo oba częściowo się nakładają, przez co pomija linie przecinające poligon. Części o innym typie geometrii, na przykład punkt styku dwóch poligonów, są pomijane. Gdy warstwy mają różne układy współrzędnych, druga jest transformowana do układu warstwy wejściowej. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Assigns features to density based clusters.</source>
+        <translation>Przypisuje obiekty do klastrów wyznaczanych na podstawie gęstości.</translation>
+    </message>
+    <message>
+        <source>Groups features into clusters with ST_ClusterDBSCAN. A cluster needs at least the minimum number of features lying no further apart than the maximum distance, given in layer units. The result has the input features with a cluster_id column, which is empty for features outside any cluster.</source>
+        <translation>Grupuje obiekty w klastry funkcją ST_ClusterDBSCAN. Klaster wymaga co najmniej minimalnej liczby obiektów leżących nie dalej od siebie niż maksymalna odległość podana w jednostkach warstwy. Wynik zawiera obiekty wejściowe z kolumną cluster_id, pustą dla obiektów spoza klastrów.</translation>
+    </message>
+    <message>
+        <source>Removes from features the area covered by another layer.</source>
+        <translation>Usuwa z obiektów obszar pokryty przez inną warstwę.</translation>
+    </message>
+    <message>
+        <source>Subtracts the merged geometry of the second layer from every feature of the input layer with ST_Difference. If the layers use different coordinate systems, the second one is transformed to the system of the input layer. The chosen columns are copied to the result.</source>
+        <translation>Odejmuje połączoną geometrię drugiej warstwy od każdego obiektu warstwy wejściowej funkcją ST_Difference. Gdy warstwy mają różne układy współrzędnych, druga jest transformowana do układu warstwy wejściowej. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Merges all features, or features sharing a value, into one geometry.</source>
+        <translation>Łączy wszystkie obiekty albo obiekty o tej samej wartości w jedną geometrię.</translation>
+    </message>
+    <message>
+        <source>Merges the geometries of the input layer into one multipart feature with ST_Union. When a column is chosen, one feature is created for each of its values. Other columns are not copied to the result.</source>
+        <translation>Łączy geometrie warstwy wejściowej w jeden obiekt wieloczęściowy funkcją ST_Union. Po wybraniu kolumny powstaje jeden obiekt dla każdej jej wartości. Pozostałe kolumny nie są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Creates random points inside polygons.</source>
+        <translation>Tworzy losowe punkty wewnątrz poligonów.</translation>
+    </message>
+    <message>
+        <source>Creates the given number of random points inside the merged polygons of the input layer with ST_GeneratePoints. By default every point is saved as a separate feature with an id column. With that option disabled all points are saved as one multipoint feature without attributes.</source>
+        <translation>Tworzy podaną liczbę losowych punktów wewnątrz połączonych poligonów warstwy wejściowej funkcją ST_GeneratePoints. Domyślnie każdy punkt zapisywany jest jako osobny obiekt z kolumną id. Po wyłączeniu tej opcji wszystkie punkty trafiają do jednego obiektu wielopunktowego bez atrybutów.</translation>
+    </message>
+    <message>
+        <source>Creates a concave hull around points.</source>
+        <translation>Tworzy otoczkę wklęsłą wokół punktów.</translation>
+    </message>
+    <message>
+        <source>Creates one polygon enclosing all points of the input layer with ST_ConcaveHull. The concavity ratio goes from 0 for the tightest shape to 1 for the convex hull. Allowing holes lets the polygon have empty areas inside.</source>
+        <translation>Tworzy jeden poligon obejmujący wszystkie punkty warstwy wejściowej funkcją ST_ConcaveHull. Stopień wklęsłości przyjmuje wartości od 0 dla najciaśniejszego kształtu do 1 dla otoczki wypukłej. Zgoda na dziury pozwala na puste obszary wewnątrz poligonu.</translation>
+    </message>
+    <message>
+        <source>Extracts the parts of features that overlap a mask layer.</source>
+        <translation>Wyodrębnia części obiektów pokrywające się z warstwą maski.</translation>
+    </message>
+    <message>
+        <source>Writes the common part of every pair of intersecting features from the input and mask layers, computed with ST_Intersection. With the transformation enabled a mask layer in another coordinate system is transformed to the system of the input layer. Without it both layers must use the same coordinate system, otherwise the database reports an error. The chosen columns are copied to the result.</source>
+        <translation>Zapisuje część wspólną każdej pary przecinających się obiektów warstwy wejściowej i warstwy maski, liczoną funkcją ST_Intersection. Przy włączonej transformacji warstwa maski w innym układzie współrzędnych jest transformowana do układu warstwy wejściowej. Bez niej obie warstwy muszą mieć ten sam układ współrzędnych, inaczej baza zgłosi błąd. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Repairs invalid geometries.</source>
+        <translation>Naprawia niepoprawne geometrie.</translation>
+    </message>
+    <message>
+        <source>Repairs the geometries of the input layer. ST_MakeValid fixes them without losing vertices; ST_Buffer applies a buffer of 0.001 layer units outwards and back inwards, which is meant for polygons. The chosen columns are copied to the result.</source>
+        <translation>Naprawia geometrie warstwy wejściowej. ST_MakeValid poprawia je bez utraty wierzchołków; ST_Buffer nakłada bufor 0,001 jednostki warstwy na zewnątrz i z powrotem do środka, co ma sens dla poligonów. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Combines several layers into one table.</source>
+        <translation>Łączy kilka warstw w jedną tabelę.</translation>
+    </message>
+    <message>
+        <source>Writes the features of all input layers to one table. The layers must have the same geometry type; layers in another coordinate system are transformed to the system of the first layer. Columns are matched by name: a column missing in a layer is left empty, and a column with different types is saved as a number when all of them are numeric, otherwise as text. Identical rows are written once.</source>
+        <translation>Zapisuje obiekty wszystkich warstw wejściowych do jednej tabeli. Warstwy muszą mieć ten sam typ geometrii; warstwy w innym układzie współrzędnych są transformowane do układu pierwszej warstwy. Kolumny są dopasowywane po nazwie: kolumna, której w warstwie nie ma, zostaje pusta, a kolumna o różnych typach jest zapisywana jako liczba, gdy wszystkie typy są liczbowe, w pozostałych przypadkach jako tekst. Identyczne wiersze zapisywane są raz.</translation>
+    </message>
+    <message>
+        <source>Finds the nearest points of another layer for every feature.</source>
+        <translation>Znajduje dla każdego obiektu najbliższe punkty innej warstwy.</translation>
+    </message>
+    <message>
+        <source>Finds for every feature of the input layer the given number of nearest points of the neighbor layer. The feature is written once for every neighbor found, with the distance in layer units in the distance column and the neighbor identifier in the neighbor_id column. The identifier is taken from the chosen column or, when none is chosen, from the primary key of the neighbor layer. A maximum distance of 0 means no limit; points closer than the minimum distance are skipped. Features without any neighbor in range are left out. The chosen columns are copied to the result.</source>
+        <translation>Znajduje dla każdego obiektu warstwy wejściowej podaną liczbę najbliższych punktów warstwy sąsiedniej. Obiekt zapisywany jest raz dla każdego znalezionego sąsiada, z odległością w jednostkach warstwy w kolumnie distance i identyfikatorem sąsiada w kolumnie neighbor_id. Identyfikator pochodzi z wybranej kolumny, a gdy jej nie wybrano, z klucza głównego warstwy sąsiedniej. Maksymalna odległość 0 oznacza brak ograniczenia; punkty bliższe niż minimalna odległość są pomijane. Obiekty bez sąsiada w zasięgu są pomijane. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Reduces the number of vertices in geometries.</source>
+        <translation>Zmniejsza liczbę wierzchołków geometrii.</translation>
+    </message>
+    <message>
+        <source>Simplifies the geometries of the input layer with the Douglas-Peucker algorithm. The tolerance is given in layer units; a larger value removes more vertices. With topology preserved ST_SimplifyPreserveTopology is used and the result stays valid, otherwise ST_Simplify. The chosen columns are copied to the result.</source>
+        <translation>Upraszcza geometrie warstwy wejściowej algorytmem Douglasa-Peuckera. Tolerancję podaje się w jednostkach warstwy; większa wartość usuwa więcej wierzchołków. Przy zachowaniu topologii używana jest funkcja ST_SimplifyPreserveTopology i wynik pozostaje poprawny, w przeciwnym razie ST_Simplify. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Creates Voronoi polygons around points.</source>
+        <translation>Tworzy poligony Voronoi&apos;a wokół punktów.</translation>
+    </message>
+    <message>
+        <source>Creates a polygon around every point of the input layer with ST_VoronoiPolygons; each polygon covers the area closer to its point than to any other. Points closer together than the snapping tolerance are treated as one. The diagram can be extended beyond the extent of the points by a distance in layer units. The result has only an id column.</source>
+        <translation>Tworzy poligon wokół każdego punktu warstwy wejściowej funkcją ST_VoronoiPolygons; każdy poligon obejmuje obszar leżący bliżej swojego punktu niż pozostałych. Punkty leżące bliżej siebie niż tolerancja przyciągania są traktowane jak jeden. Diagram można rozszerzyć poza zasięg punktów o odległość w jednostkach warstwy. Wynik ma tylko kolumnę id.</translation>
+    </message>
+    <message>
+        <source>Clips a raster to a mask layer.</source>
+        <translation>Przycina raster do warstwy maski.</translation>
+    </message>
+    <message>
+        <source>Clips the tiles of the input raster to the mask with ST_Clip. The mask can be any layer of the project and does not have to be stored in the database: the features of a vector layer are merged into one shape, for a raster layer its extent is used. The mask is transformed to the coordinate system of the raster.</source>
+        <translation>Przycina kafle rastra wejściowego do maski funkcją ST_Clip. Maską może być dowolna warstwa projektu i nie musi ona być zapisana w bazie: obiekty warstwy wektorowej są łączone w jeden kształt, a dla warstwy rastrowej brany jest jej zasięg. Maska jest transformowana do układu współrzędnych rastra.</translation>
+    </message>
+    <message>
+        <source>Merges all tiles of a raster into one.</source>
+        <translation>Łączy wszystkie kafle rastra w jeden.</translation>
+    </message>
+    <message>
+        <source>Merges all tiles of the input raster into a single raster stored in one row, using ST_Union. For large rasters this needs a lot of server memory and time.</source>
+        <translation>Łączy wszystkie kafle rastra wejściowego w jeden raster zapisany w jednym wierszu, funkcją ST_Union. Dla dużych rastrów wymaga to dużo pamięci serwera i czasu.</translation>
+    </message>
+    <message>
+        <source>Reprojects a raster to another coordinate system.</source>
+        <translation>Przelicza raster do innego układu współrzędnych.</translation>
+    </message>
+    <message>
+        <source>Transforms every tile of the input raster to the chosen coordinate system with ST_Transform. The coordinate system must be known to the database, so present in the spatial_ref_sys table.</source>
+        <translation>Transformuje każdy kafel rastra wejściowego do wybranego układu współrzędnych funkcją ST_Transform. Układ musi być znany bazie, czyli obecny w tabeli spatial_ref_sys.</translation>
+    </message>
+    <message>
+        <source>Changes the pixel size of a raster.</source>
+        <translation>Zmienia rozmiar piksela rastra.</translation>
+    </message>
+    <message>
+        <source>Resamples every tile of the input raster to the given pixel size with ST_Rescale. The spatial resolution is the new pixel size in the units of the raster coordinate system. The resampling algorithm decides how new pixel values are computed and the maximum error limits the approximation of the transformation.</source>
+        <translation>Przepróbkowuje każdy kafel rastra wejściowego do podanego rozmiaru piksela funkcją ST_Rescale. Rozdzielczość przestrzenna to nowy rozmiar piksela w jednostkach układu współrzędnych rastra. Algorytm przepróbkowania decyduje o sposobie liczenia nowych wartości pikseli, a maksymalny błąd ogranicza przybliżenie transformacji.</translation>
+    </message>
+    <message>
+        <source>Computes statistics of a raster band.</source>
+        <translation>Liczy statystyki pasma rastra.</translation>
+    </message>
+    <message>
+        <source>Computes the minimum, maximum, range, sum, mean and standard deviation of the chosen band over the whole raster with ST_SummaryStats. Nodata pixels are skipped. The result is saved as an HTML report.</source>
+        <translation>Liczy minimum, maksimum, zakres, sumę, średnią i odchylenie standardowe wybranego pasma dla całego rastra funkcją ST_SummaryStats. Piksele bez danych są pomijane. Wynik zapisywany jest jako raport HTML.</translation>
+    </message>
+    <message>
+        <source>Computes slope, aspect or hillshade from an elevation raster.</source>
+        <translation>Liczy nachylenie, ekspozycję lub cieniowanie z rastra wysokości.</translation>
+    </message>
+    <message>
+        <source>Computes slope (ST_Slope), aspect (ST_Aspect) or hillshade (ST_HillShade) from the chosen band of an elevation raster. Slope units apply to slope only, azimuth and sun altitude to hillshade only; aspect is always in degrees. Every tile is computed together with its neighbors, so there are no seams at tile edges. The result is a 32-bit float raster.</source>
+        <translation>Liczy nachylenie (ST_Slope), ekspozycję (ST_Aspect) lub cieniowanie (ST_HillShade) z wybranego pasma rastra wysokości. Jednostki nachylenia dotyczą tylko nachylenia, a azymut i wysokość słońca tylko cieniowania; ekspozycja jest zawsze w stopniach. Każdy kafel liczony jest razem z sąsiadami, więc na krawędziach kafli nie ma szwów. Wynikiem jest raster zmiennoprzecinkowy 32-bitowy.</translation>
+    </message>
+    <message>
+        <source>Splits a raster into tiles of a given size.</source>
+        <translation>Dzieli raster na kafle o podanym rozmiarze.</translation>
+    </message>
+    <message>
+        <source>Merges the input raster and splits it again into tiles of the given width and height in pixels, using ST_Tile. Smaller tiles speed up reading parts of the raster.</source>
+        <translation>Łączy raster wejściowy i dzieli go ponownie na kafle o podanej szerokości i wysokości w pikselach, funkcją ST_Tile. Mniejsze kafle przyspieszają odczyt fragmentów rastra.</translation>
+    </message>
+    <message>
+        <source>Converts raster pixels to polygons.</source>
+        <translation>Zamienia piksele rastra na poligony.</translation>
+    </message>
+    <message>
+        <source>Creates polygons from groups of neighboring pixels with the same value in the chosen band, using ST_DumpAsPolygons. The pixel value is saved in the value column. Polygons are created for each tile separately, so they are split at tile edges.</source>
+        <translation>Tworzy poligony z grup sąsiadujących pikseli o tej samej wartości w wybranym paśmie, funkcją ST_DumpAsPolygons. Wartość piksela zapisywana jest w kolumnie value. Poligony powstają osobno dla każdego kafla, więc są dzielone na krawędziach kafli.</translation>
+    </message>
+    <message>
+        <source>Computes raster statistics inside polygons.</source>
+        <translation>Liczy statystyki rastra wewnątrz poligonów.</translation>
+    </message>
+    <message>
+        <source>Computes statistics of the chosen raster band inside every polygon of the zone layer with ST_SummaryStatsAgg. The result is the zone layer with the chosen columns and the columns _count, _sum, _mean, _stddev, _min and _max. Zones outside the raster get empty values. Zones in another coordinate system are transformed to the system of the raster.</source>
+        <translation>Liczy statystyki wybranego pasma rastra wewnątrz każdego poligonu warstwy stref funkcją ST_SummaryStatsAgg. Wynikiem jest warstwa stref z wybranymi kolumnami oraz kolumnami _count, _sum, _mean, _stddev, _min i _max. Strefy poza rastrem dostają puste wartości. Strefy w innym układzie współrzędnych są transformowane do układu rastra.</translation>
+    </message>
+    <message>
+        <source>Spatial relation</source>
+        <translation>Relacja przestrzenna</translation>
+    </message>
+    <message>
+        <source>Intersects</source>
+        <translation>Przecina</translation>
+    </message>
+    <message>
+        <source>Contains or overlaps</source>
+        <translation>Zawiera lub nachodzi</translation>
+    </message>
+    <message>
+        <source>Neighbor identifier column</source>
+        <translation>Kolumna identyfikatora sąsiada</translation>
+    </message>
+    <message>
+        <source>Number of neighbors</source>
+        <translation>Liczba sąsiadów</translation>
+    </message>
+    <message>
+        <source>Transform mask layer to the input layer coordinate system</source>
+        <translation>Transformuj warstwę maski do układu współrzędnych warstwy wejściowej</translation>
+    </message>
+    <message>
+        <source>Save every point as a separate feature</source>
+        <translation>Zapisz każdy punkt jako osobny obiekt</translation>
+    </message>
+    <message>
+        <source>Input polygon layer</source>
+        <translation>Wejściowa warstwa poligonowa</translation>
+    </message>
+    <message>
+        <source>Layer &quot;{0}&quot; is not a polygon layer.</source>
+        <translation>Warstwa &quot;{0}&quot; nie jest warstwą poligonową.</translation>
+    </message>
+    <message>
+        <source>Connected to database {0}.</source>
+        <translation>Połączono z bazą danych {0}.</translation>
+    </message>
+    <message>
+        <source>Manage databases
+Ctrl+click connects to the last used database</source>
+        <translation>Menedżer baz danych
+Ctrl+klik łączy z ostatnio używaną bazą</translation>
+    </message>
+    <message>
+        <source>Selected features only</source>
+        <translation>Tylko zaznaczone obiekty</translation>
+    </message>
+    <message>
+        <source>Layer &quot;{0}&quot; has no selected features.</source>
+        <translation>Warstwa &quot;{0}&quot; nie ma zaznaczonych obiektów.</translation>
+    </message>
+    <message>
+        <source>Layer &quot;{0}&quot; has no primary key, so its selection cannot be used.</source>
+        <translation>Warstwa &quot;{0}&quot; nie ma klucza głównego, więc nie można użyć jej zaznaczenia.</translation>
+    </message>
+    <message>
+        <source>With Selected features only checked, only the features selected in the input layer are processed. The layer needs a primary key for that.</source>
+        <translation>Po zaznaczeniu opcji Tylko zaznaczone obiekty przetwarzane są wyłącznie obiekty zaznaczone w warstwie wejściowej. Warstwa musi mieć do tego klucz główny.</translation>
+    </message>
+    <message>
+        <source>Every SQL statement is written to the log before it runs.</source>
+        <translation>Każde zapytanie SQL jest zapisywane w logu przed wykonaniem.</translation>
+    </message>
+    <message>
+        <source>Index size</source>
+        <translation>Rozmiar indeksów</translation>
+    </message>
+    <message>
+        <source>Explain analyze</source>
+        <translation>Plan zapytania</translation>
+    </message>
+    <message>
+        <source>Run the query with EXPLAIN (ANALYZE, BUFFERS) and show its execution plan</source>
+        <translation>Wykonuje zapytanie z EXPLAIN (ANALYZE, BUFFERS) i pokazuje plan wykonania</translation>
+    </message>
+    <message>
+        <source>EXPLAIN ANALYZE really executes the statement, so it will change the data. Continue?</source>
+        <translation>EXPLAIN ANALYZE naprawdę wykonuje instrukcję, więc zmieni dane. Kontynuować?</translation>
+    </message>
+    <message>
+        <source>All types</source>
+        <translation>Wszystkie typy</translation>
+    </message>
+    <message>
+        <source>Vector data</source>
+        <translation>Dane wektorowe</translation>
+    </message>
+    <message>
+        <source>Raster data</source>
+        <translation>Dane rastrowe</translation>
+    </message>
+    <message>
+        <source>Views</source>
+        <translation>Widoki</translation>
+    </message>
+    <message>
+        <source>A filter set on a vector input layer is respected.</source>
+        <translation>Filtr ustawiony na wektorowej warstwie wejściowej jest uwzględniany.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Dodaj</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Zapisz</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Kolumna</translation>
+    </message>
+    <message>
+        <source>Column "{0}" already exists.</source>
+        <translation>Kolumna "{0}" już istnieje.</translation>
+    </message>
+    <message>
+        <source>The column type is not valid.</source>
+        <translation>Typ kolumny jest niepoprawny.</translation>
+    </message>
+    <message>
+        <source>Adding the column failed. The SQL log has the details.</source>
+        <translation>Nie udało się dodać kolumny. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Changing the column failed. The SQL log has the details.</source>
+        <translation>Nie udało się zmienić kolumny. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Dropping the column failed. The SQL log has the details.</source>
+        <translation>Nie udało się usunąć kolumny. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Drop the column "{0}" with all its data?
+This cannot be undone.</source>
+        <translation>Usunąć kolumnę "{0}" razem z danymi?
+Tej operacji nie można cofnąć.</translation>
+    </message>
+    <message>
+        <source>Edit columns...</source>
+        <translation>Edytuj kolumny...</translation>
+    </message>
+    <message>
+        <source>Selected objects</source>
+        <translation>Zaznaczone obiekty</translation>
+    </message>
+    <message>
+        <source>{0} selected objects</source>
+        <translation>Zaznaczone obiekty: {0}</translation>
+    </message>
+    <message>
+        <source>and {0} more</source>
+        <translation>i {0} więcej</translation>
+    </message>
+    <message>
+        <source>Dropped {0} objects.</source>
+        <translation>Usunięto obiekty: {0}.</translation>
+    </message>
+    <message>
+        <source>Failed for {0} of {1}: {2}</source>
+        <translation>Niepowodzenie dla {0} z {1}: {2}</translation>
+    </message>
+    <message>
+        <source>Move to schema...</source>
+        <translation>Przenieś do schematu...</translation>
+    </message>
+    <message>
+        <source>Move {0} objects to schema</source>
+        <translation>Przenieś obiekty ({0}) do schematu</translation>
+    </message>
+    <message>
+        <source>Moved {0} objects to schema "{1}".</source>
+        <translation>Przeniesiono obiekty ({0}) do schematu "{1}".</translation>
+    </message>
+    <message>
+        <source>None of the selected objects can be vacuumed.</source>
+        <translation>Żaden z zaznaczonych obiektów nie obsługuje vacuum.</translation>
+    </message>
+    <message>
+        <source>Vacuum and analyze of {0} tables</source>
+        <translation>Vacuum i analyze tabel: {0}</translation>
+    </message>
+    <message>
+        <source>Vacuum and analyze of {0} tables finished.</source>
+        <translation>Zakończono vacuum i analyze tabel: {0}.</translation>
+    </message>
+    <message>
+        <source>Privileges of {0} objects updated.</source>
+        <translation>Zaktualizowano uprawnienia obiektów: {0}.</translation>
+    </message>
+    <message>
+        <source>Select one table to preview its data.</source>
+        <translation>Zaznacz jedną tabelę, aby zobaczyć jej dane.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Wczytywanie...</translation>
+    </message>
+    <message>
+        <source>Loading data of "{0}"</source>
+        <translation>Wczytywanie danych "{0}"</translation>
+    </message>
+    <message>
+        <source>Loading the data failed.</source>
+        <translation>Nie udało się wczytać danych.</translation>
+    </message>
+    <message>
+        <source>First {0} rows.</source>
+        <translation>Pierwsze {0} wierszy.</translation>
+    </message>
+    <message>
+        <source>All rows: {0}.</source>
+        <translation>Wszystkie wiersze: {0}.</translation>
+    </message>
+    <message>
+        <source>The raster column cannot be dropped here. Drop the whole table instead.</source>
+        <translation>Kolumny rastra nie można tutaj usunąć. Usuń całą tabelę.</translation>
+    </message>
+    <message>
+        <source>"{0}" is a geometry column. Dropping it deletes every geometry in the table.
+Are you sure?</source>
+        <translation>"{0}" to kolumna geometrii. Jej usunięcie skasuje wszystkie geometrie w tabeli.
+Na pewno?</translation>
+    </message>
+    <message>
+        <source>Choose columns from point layer</source>
+        <translation>Wybierz kolumny z warstwy punktowej</translation>
+    </message>
+    <message>
+        <source>Point layer</source>
+        <translation>Warstwa punktowa</translation>
+    </message>
+    <message>
+        <source>Name of the value column</source>
+        <translation>Nazwa kolumny z wartością</translation>
+    </message>
+    <message>
+        <source>Sample raster values</source>
+        <translation>Próbkuj wartości rastra</translation>
+    </message>
+    <message>
+        <source>Sampled</source>
+        <translation>Próbkowanie</translation>
+    </message>
+    <message>
+        <source>Reads raster values at point locations.</source>
+        <translation>Odczytuje wartości rastra w miejscach punktów.</translation>
+    </message>
+    <message>
+        <source>Reads the value of the chosen raster band at every point of the point layer with ST_Value and saves the points with a new value column. Points are transformed to the raster CRS when the two differ; the output keeps the CRS of the points. For multipoints the first point is used. Points outside the raster or on NoData cells get NULL.</source>
+        <translation>Odczytuje funkcją ST_Value wartość wybranego pasma rastra w każdym punkcie warstwy punktowej i zapisuje punkty z nową kolumną wartości. Gdy układy współrzędnych się różnią, punkty są przeliczane do układu rastra; wynik zachowuje układ punktów. Dla multipunktów brany jest pierwszy punkt. Punkty poza rastrem lub na komórkach NoData dostają NULL.</translation>
+    </message>
+    <message>
+        <source>Reprojected</source>
+        <translation>Reprojekcja</translation>
+    </message>
+    <message>
+        <source>Transforms geometries to another coordinate system.</source>
+        <translation>Przelicza geometrie do innego układu współrzędnych.</translation>
+    </message>
+    <message>
+        <source>Transforms the geometries of the input layer to the chosen coordinate reference system with ST_Transform and saves them as a new table. The geometry type stays the same and the chosen columns are copied to the result. The CRS must have an SRID known to PostGIS.</source>
+        <translation>Przelicza funkcją ST_Transform geometrie warstwy wejściowej do wybranego układu współrzędnych i zapisuje je jako nową tabelę. Typ geometrii pozostaje bez zmian, a wybrane kolumny są kopiowane do wyniku. Układ musi mieć SRID znany PostGIS.</translation>
+    </message>
+    <message>
+        <source>Dropping {0} objects</source>
+        <translation>Usuwanie obiektów: {0}</translation>
+    </message>
+    <message>
+        <source>Moving {0} objects</source>
+        <translation>Przenoszenie obiektów: {0}</translation>
+    </message>
+    <message>
+        <source>Filter extensions</source>
+        <translation>Filtruj rozszerzenia</translation>
+    </message>
+    <message>
+        <source>Reading the extensions failed.</source>
+        <translation>Nie udało się odczytać rozszerzeń.</translation>
+    </message>
+    <message>
+        <source>Installing the extension failed. The SQL log has the details.</source>
+        <translation>Nie udało się zainstalować rozszerzenia. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Updating the extension failed. The SQL log has the details.</source>
+        <translation>Nie udało się zaktualizować rozszerzenia. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Removing the extension failed, most likely because other objects depend on it. The SQL log has the details.</source>
+        <translation>Nie udało się usunąć rozszerzenia, najpewniej dlatego, że zależą od niego inne obiekty. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Remove the extension "{0}" from this database?
+Its functions and types will be gone.</source>
+        <translation>Usunąć rozszerzenie "{0}" z tej bazy?
+Jego funkcje i typy znikną.</translation>
+    </message>
+    <message>
+        <source>Select a database in the tree or set an active database first.</source>
+        <translation>Najpierw zaznacz bazę w drzewie albo ustaw aktywną bazę.</translation>
+    </message>
+    <message>
+        <source>Sessions...</source>
+        <translation>Sesje...</translation>
+    </message>
+    <message>
+        <source>Extensions...</source>
+        <translation>Rozszerzenia...</translation>
+    </message>
+    <message>
+        <source>Verify PostGIS</source>
+        <translation>Sprawdź PostGIS</translation>
+    </message>
+    <message>
+        <source>Layer "{0}" could not be prepared for the import.</source>
+        <translation>Nie udało się przygotować warstwy "{0}" do importu.</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>Sesje</translation>
+    </message>
+    <message>
+        <source>active</source>
+        <translation>aktywne</translation>
+    </message>
+    <message>
+        <source>idle</source>
+        <translation>bezczynne</translation>
+    </message>
+    <message>
+        <source>idle in transaction</source>
+        <translation>bezczynne w transakcji</translation>
+    </message>
+    <message>
+        <source>waiting</source>
+        <translation>czekające</translation>
+    </message>
+    <message>
+        <source>Transactions per second</source>
+        <translation>Transakcje na sekundę</translation>
+    </message>
+    <message>
+        <source>committed</source>
+        <translation>zatwierdzone</translation>
+    </message>
+    <message>
+        <source>rolled back</source>
+        <translation>wycofane</translation>
+    </message>
+    <message>
+        <source>Rows read per second</source>
+        <translation>Wiersze odczytane na sekundę</translation>
+    </message>
+    <message>
+        <source>scanned</source>
+        <translation>przeskanowane</translation>
+    </message>
+    <message>
+        <source>fetched</source>
+        <translation>pobrane</translation>
+    </message>
+    <message>
+        <source>Rows written per second</source>
+        <translation>Wiersze zapisane na sekundę</translation>
+    </message>
+    <message>
+        <source>inserted</source>
+        <translation>wstawione</translation>
+    </message>
+    <message>
+        <source>updated</source>
+        <translation>zmienione</translation>
+    </message>
+    <message>
+        <source>deleted</source>
+        <translation>usunięte</translation>
+    </message>
+    <message>
+        <source>Blocks per second</source>
+        <translation>Bloki na sekundę</translation>
+    </message>
+    <message>
+        <source>from disk</source>
+        <translation>z dysku</translation>
+    </message>
+    <message>
+        <source>from cache</source>
+        <translation>z pamięci podręcznej</translation>
+    </message>
+    <message>
+        <source>Temporary files</source>
+        <translation>Pliki tymczasowe</translation>
+    </message>
+    <message>
+        <source>written</source>
+        <translation>zapisane</translation>
+    </message>
+    <message>
+        <source>Whole server</source>
+        <translation>Cały serwer</translation>
+    </message>
+    <message>
+        <source>Collecting data...</source>
+        <translation>Zbieranie danych...</translation>
     </message>
 </context>
 <context>
@@ -1757,11 +2370,6 @@ Mimo to otworzyć "{0}"?</translation>
         <translation>Edytuj...</translation>
     </message>
     <message>
-        <location filename="../DBManager/UI/db_manager_menu.ui" line="262"/>
-        <source>Verify PostGIS</source>
-        <translation>Sprawdź PostGIS</translation>
-    </message>
-    <message>
         <location filename="../DBManager/UI/db_manager_menu.ui" line="275"/>
         <source>Databases</source>
         <translation>Bazy danych</translation>
@@ -1832,8 +2440,8 @@ Mimo to otworzyć "{0}"?</translation>
         <translation>Pliki rastrowe</translation>
     </message>
     <message>
-        <source>Sessions...</source>
-        <translation>Sesje...</translation>
+        <source>Tools</source>
+        <translation>Narzędzia</translation>
     </message>
 </context>
 <context>
@@ -1937,6 +2545,14 @@ Mimo to otworzyć "{0}"?</translation>
     <message>
         <source>Tools</source>
         <translation>Narzędzia</translation>
+    </message>
+    <message>
+        <source>Index size</source>
+        <translation>Rozmiar indeksów</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>Dane</translation>
     </message>
 </context>
 <context>
@@ -2055,8 +2671,24 @@ Mimo to otworzyć "{0}"?</translation>
         <translation>Ukryj bezczynne sesje</translation>
     </message>
     <message>
-        <source>Refresh every 5 s</source>
-        <translation>Odświeżaj co 5 s</translation>
+        <source>Refresh every</source>
+        <translation>Odświeżaj co</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>Sesje</translation>
+    </message>
+    <message>
+        <source>Activity</source>
+        <translation>Aktywność</translation>
+    </message>
+    <message>
+        <source>Scope</source>
+        <translation>Zakres</translation>
+    </message>
+    <message>
+        <source>Rows, blocks and temporary files are reported by PostgreSQL when a transaction ends, so a long query shows up here only after it finishes. While it runs, watch the sessions.</source>
+        <translation>Wiersze, bloki i pliki tymczasowe PostgreSQL zgłasza po zakończeniu transakcji, więc długie zapytanie pojawi się tutaj dopiero po jego zakończeniu. W trakcie obserwuj sesje.</translation>
     </message>
     <message>
         <source>PID</source>
@@ -2261,6 +2893,123 @@ Mimo to otworzyć "{0}"?</translation>
     </message>
     <message>
         <source>Delete</source>
+        <translation>Usuń</translation>
+    </message>
+</context>
+<context>
+    <name>columns_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Columns</source>
+        <translation>PostGIS Toolbox - Kolumny</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Obiekt</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Not null</source>
+        <translation>Wymagana</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Wartość domyślna</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Dodaj...</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Edytuj...</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Usuń</translation>
+    </message>
+</context>
+<context>
+    <name>column_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Column</source>
+        <translation>PostGIS Toolbox - Kolumna</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Kolumna</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Wartość domyślna</translation>
+    </message>
+    <message>
+        <source>Number, text or SQL expression such as now()</source>
+        <translation>Liczba, tekst lub wyrażenie SQL, np. now()</translation>
+    </message>
+    <message>
+        <source>Not null</source>
+        <translation>Wymagana</translation>
+    </message>
+</context>
+<context>
+    <name>extensions_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Extensions</source>
+        <translation>PostGIS Toolbox - Rozszerzenia</translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation>Baza danych</translation>
+    </message>
+    <message>
+        <source>Installed only</source>
+        <translation>Tylko zainstalowane</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Zainstalowana</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Dostępna</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Opis</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Zainstaluj</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Aktualizuj</translation>
+    </message>
+    <message>
+        <source>Updates the extension to the version available on the server</source>
+        <translation>Aktualizuje rozszerzenie do wersji dostępnej na serwerze</translation>
+    </message>
+    <message>
+        <source>Remove</source>
         <translation>Usuń</translation>
     </message>
 </context>

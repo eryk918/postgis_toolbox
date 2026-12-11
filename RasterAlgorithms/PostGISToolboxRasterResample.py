@@ -12,6 +12,7 @@ RESAMPLING_ALGORITHMS = ['NearestNeighbor', 'Bilinear', 'Cubic',
 
 
 class PostGISToolboxRasterResample(PostGISToolboxAlgorithm):
+    HELP_PAGE = 'RT_ST_Rescale'
     INPUT = 'INPUT'
     SCALE_VALUE = 'SCALE_VALUE'
     ALG_NAME = 'ALG_NAME'
@@ -23,23 +24,22 @@ class PostGISToolboxRasterResample(PostGISToolboxAlgorithm):
             self.INPUT, tr('Input raster layer')))
         self.addParameter(QgsProcessingParameterNumber(
             self.SCALE_VALUE, tr('Spatial resolution'),
-            type=QgsProcessingParameterNumber.Double, defaultValue=100,
-            minValue=0.0000001, maxValue=99999999))
+            type=QgsProcessingParameterNumber.Type.Double, defaultValue=100,
+            minValue=0.0000001))
         self.addParameter(QgsProcessingParameterEnum(
             self.ALG_NAME, tr('Resampling algorithm'),
             options=RESAMPLING_ALGORITHMS, allowMultiple=False,
             defaultValue=0))
         self.addParameter(QgsProcessingParameterNumber(
             self.MAX_ERR, tr('Maximum percentage error'),
-            type=QgsProcessingParameterNumber.Double, defaultValue=0.125,
+            type=QgsProcessingParameterNumber.Type.Double, defaultValue=0.125,
             minValue=0, maxValue=100))
         self.addParameter(QgsProcessingParameterBoolean(
             self.OVERVIEWS, tr('Create raster overviews'), True))
-        self.add_connection_parameter()
         self.add_output_parameters('resampled_raster', raster=True)
 
     def processAlgorithm(self, parameters, context, feedback):
-        connection = self.get_connection(parameters, context)
+        connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         schema, table, rast_column = self.layer_table(raster_layer)
@@ -93,6 +93,18 @@ class PostGISToolboxRasterResample(PostGISToolboxAlgorithm):
 
     def displayName(self):
         return tr('Resample')
+
+    def shortDescription(self):
+        return tr('Changes the pixel size of a raster.')
+
+    def help_text(self):
+        return tr(
+            'Resamples every tile of the input raster to the given pixel '
+            'size with ST_Rescale. The spatial resolution is the new pixel '
+            'size in the units of the raster coordinate system. The '
+            'resampling algorithm decides how new pixel values are computed '
+            'and the maximum error limits the approximation of the '
+            'transformation.')
 
     def group(self):
         return tr('Raster')

@@ -9,7 +9,7 @@ from time import perf_counter
 from typing import List, Tuple, Any, Dict, Optional
 
 import qgis
-from PyQt5 import QtCore
+from qgis.PyQt import QtCore
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtGui import QIcon
@@ -24,8 +24,14 @@ from qgis.core import QgsProject, QgsVectorLayer, \
     QgsRasterLayer, QgsApplication, QgsSettings, QgsLayerTreeGroup
 from qgis.utils import iface
 
+try:
+    import psycopg2
+except ImportError:
+    psycopg2 = None
+
 Qt = QtCore.Qt
 credentials_cache = {}
+server_info_cache = {}
 project = QgsProject.instance()
 root = project.layerTreeRoot()
 main_window = iface.mainWindow()
@@ -52,9 +58,11 @@ VECTORS_LAYERS_GROUP = tr('Imported vectors')
 
 
 def message_box(parent: Optional[QWidget], text: str,
-                icon: int = QMessageBox.Information,
-                buttons: int = QMessageBox.Ok,
-                default: int = QMessageBox.NoButton,
+                icon: QMessageBox.Icon = QMessageBox.Icon.Information,
+                buttons: QMessageBox.StandardButton =
+                QMessageBox.StandardButton.Ok,
+                default: QMessageBox.StandardButton =
+                QMessageBox.StandardButton.NoButton,
                 details: str = None) -> int:
     box = QMessageBox(icon, plugin_name, text, buttons, parent)
     window_icon = parent.windowIcon() \
@@ -62,7 +70,7 @@ def message_box(parent: Optional[QWidget], text: str,
         else QIcon()
     box.setWindowIcon(
         main_plugin_icon if window_icon.isNull() else window_icon)
-    if default != QMessageBox.NoButton:
+    if default != QMessageBox.StandardButton.NoButton:
         box.setDefaultButton(default)
     if details:
         box.setDetailedText(details)
@@ -71,21 +79,22 @@ def message_box(parent: Optional[QWidget], text: str,
 
 def show_info(parent: Optional[QWidget], text: str,
               details: str = None) -> None:
-    message_box(parent, text, QMessageBox.Information, details=details)
+    message_box(parent, text, QMessageBox.Icon.Information, details=details)
 
 
 def show_warning(parent: Optional[QWidget], text: str) -> None:
-    message_box(parent, text, QMessageBox.Warning)
+    message_box(parent, text, QMessageBox.Icon.Warning)
 
 
 def show_error(parent: Optional[QWidget], text: str) -> None:
-    message_box(parent, text, QMessageBox.Critical)
+    message_box(parent, text, QMessageBox.Icon.Critical)
 
 
 def ask_question(parent: Optional[QWidget], text: str) -> bool:
     return message_box(
-        parent, text, QMessageBox.Question,
-        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
+        parent, text, QMessageBox.Icon.Question,
+        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
 
 
 def repair_dialog(dlg: QDialog, icon_file: str = None,
@@ -158,7 +167,8 @@ def set_raster_alpha_band(layer: QgsRasterLayer) -> None:
     provider = layer.dataProvider()
     if renderer is None or provider is None or layer.bandCount() != 4:
         return
-    if any(provider.dataType(band) != Qgis.Byte for band in range(1, 5)):
+    if any(provider.dataType(band) != Qgis.DataType.Byte
+           for band in range(1, 5)):
         return
     renderer.setAlphaBand(4)
 
@@ -174,7 +184,7 @@ def add_rasters_to_project(group_name: str,
             else QgsRasterLayer(raster, os.path.basename(raster))
         if not rlayer.isValid():
             log(f'Invalid raster layer skipped: {rlayer.name()}',
-                Qgis.Warning)
+                Qgis.MessageLevel.Warning)
             continue
         set_raster_alpha_band(rlayer)
         add_layer_into_map(rlayer, group_name)
@@ -195,7 +205,7 @@ def add_vectors_to_project(group_name: str,
                                 "ogr")
         if not vlayer.isValid():
             log(f'Invalid vector layer skipped: {vlayer.name()}',
-                Qgis.Warning)
+                Qgis.MessageLevel.Warning)
             continue
         add_layer_into_map(vlayer, group_name)
         if symbology:
@@ -228,7 +238,7 @@ def get_all_rasters_from_project(only_postgis: bool = False) -> Dict[str, str]:
 
 def get_all_vectors_from_project(
         only_postgis: bool = False,
-        wkb: bool = False) -> Dict[str, Tuple[str, int]]:
+        wkb: bool = False) -> Dict[str, Tuple[str, int, str]]:
     vectors_dict = {}
     all_layers = root.findLayers()
     for layer in all_layers:
@@ -248,8 +258,10 @@ def get_all_vectors_from_project(
                 vectors_dict[name] = predict_layer
             elif not only_postgis and \
                     'postgres' not in predict_layer.dataProvider().name():
-                vectors_dict[predict_layer.name()] = \
-                    (predict_layer.source(), int(predict_layer.wkbType()))
+                file_based = predict_layer.dataProvider().name() == 'ogr'
+                vectors_dict[predict_layer.name()] = (
+                    predict_layer.source(), int(predict_layer.wkbType()),
+                    '' if file_based else predict_layer.id())
     return vectors_dict
 
 
@@ -271,7 +283,8 @@ def remove_unsupported_chars(input_str: str) -> str:
     return temp_str
 
 
-def log(message: str, level: int = Qgis.Info) -> None:
+def log(message: str,
+        level: Qgis.MessageLevel = Qgis.MessageLevel.Info) -> None:
     QgsMessageLog.logMessage(message, tag=plugin_name, level=level)
 
 
@@ -326,7 +339,7 @@ def create_connection(
     try:
         return postgres_metadata().createConnection(name)
     except QgsProviderConnectionException as error:
-        log(str(error), Qgis.Critical)
+        log(str(error), Qgis.MessageLevel.Critical)
         return None
 
 
@@ -335,16 +348,29 @@ def create_connection_from_uri(
     try:
         return postgres_metadata().createConnection(uri, {})
     except QgsProviderConnectionException as error:
-        log(str(error), Qgis.Critical)
+        log(str(error), Qgis.MessageLevel.Critical)
         return None
 
 
+def password_required(connection_info: str) -> bool:
+    if psycopg2 is None:
+        return True
+    try:
+        psycopg2.connect(connection_info, connect_timeout=5).close()
+    except psycopg2.Error:
+        return True
+    return False
+
+
 def server_credentials(uri: QgsDataSourceUri) -> Optional[Tuple[str, str]]:
-    if uri.password() or uri.authConfigId() or uri.service():
+    if uri.password() or uri.authConfigId():
         return None
     realm = uri.connectionInfo(False)
     if realm in credentials_cache:
         return credentials_cache[realm]
+    if uri.service() and not password_required(realm):
+        credentials_cache[realm] = None
+        return None
     ok, user, password = QgsCredentials.instance().get(
         realm, uri.username(), '')
     credentials = (user, password) if ok and password else None
@@ -371,6 +397,51 @@ def connection_uri(
     return QgsDataSourceUri(connection.uri())
 
 
+def server_info(connection: QgsAbstractDatabaseProviderConnection,
+                cached: bool = False) -> Optional[Tuple[str, str, str]]:
+    key = connection.uri()
+    if cached and key in server_info_cache:
+        return server_info_cache[key]
+    rows = make_query(connection, '''
+        SELECT current_database(),
+            coalesce(inet_server_port()::text, ''),
+            pg_postmaster_start_time()::text;
+    ''')
+    if not rows:
+        return None
+    server_info_cache[key] = tuple(str(value) for value in rows[0])
+    return server_info_cache[key]
+
+
+def database_name(connection: QgsAbstractDatabaseProviderConnection) -> str:
+    name = connection_uri(connection).database()
+    if name:
+        return name
+    info = server_info(connection, True)
+    return info[0] if info else ''
+
+
+def server_port(connection: QgsAbstractDatabaseProviderConnection) -> str:
+    port = connection_uri(connection).port()
+    if port:
+        return port
+    info = server_info(connection, True)
+    return info[1] if info else ''
+
+
+def same_database(first: QgsAbstractDatabaseProviderConnection,
+                  second: QgsAbstractDatabaseProviderConnection) -> bool:
+    first_uri, second_uri = connection_uri(first), connection_uri(second)
+    if all((first_uri.database(), first_uri.host(),
+            second_uri.database(), second_uri.host())):
+        return first_uri.database() == second_uri.database() \
+            and first_uri.host() == second_uri.host()
+    first_info, second_info = server_info(first), server_info(second)
+    if not first_info or not second_info:
+        return True
+    return first_info[0] == second_info[0] and first_info[2] == second_info[2]
+
+
 def record_sql(query: str, started: float, error: str = '') -> None:
     sql_log.append({
         'time': datetime.now().strftime('%H:%M:%S'),
@@ -395,7 +466,7 @@ def make_query(connection: QgsAbstractDatabaseProviderConnection,
         result = connection.executeSql(query)
     except QgsProviderConnectionException as error:
         record_sql(query, started, str(error))
-        log(f'{error}\n{query}', Qgis.Critical)
+        log(f'{error}\n{query}', Qgis.MessageLevel.Critical)
         return None
     record_sql(query, started)
     return result
@@ -419,16 +490,18 @@ def check_connection(
     return bool(connection) and make_query(connection, 'SELECT 1;') is not None
 
 
-def get_schema_names(
-        connection: QgsAbstractDatabaseProviderConnection) -> List[str]:
+def get_schema_names(connection: QgsAbstractDatabaseProviderConnection,
+                     with_public: bool = False) -> List[str]:
     if not connection:
         return []
+    excluded = [name for name in system_tables
+                if not (with_public and name == 'public')]
     try:
         schemas = connection.schemas()
     except QgsProviderConnectionException as error:
-        log(str(error), Qgis.Warning)
+        log(str(error), Qgis.MessageLevel.Warning)
         return []
-    return [schema for schema in schemas if schema not in system_tables]
+    return [schema for schema in schemas if schema not in excluded]
 
 
 def get_schema_tables(
@@ -459,8 +532,8 @@ def get_active_db_info(
     active_db_str = tr("Active database:")
     if connection:
         uri = connection_uri(connection)
-        db_info = f'{uri.host() or uri.service()}:{uri.port()}, ' \
-                  f'{uri.database()}'
+        db_info = f'{uri.host() or uri.service()}:' \
+                  f'{server_port(connection)}, {database_name(connection)}'
         if simple:
             label.setText(f'{active_db_str} {db_info}')
         else:
@@ -536,7 +609,8 @@ class NewThreadAlg:
         self.msg.layout().addWidget(self.btn_cancel)
         self.task = self.func_to_run
         self.task.begun.connect(
-            lambda: iface.messageBar().pushWidget(self.msg, Qgis.Info))
+            lambda: iface.messageBar().pushWidget(
+                self.msg, Qgis.MessageLevel.Info))
         self.task.progressChanged.connect(self.update_progress)
         self.task.taskCompleted.connect(self.task_ended_info)
         self.task.taskTerminated.connect(self.task_ended_info)

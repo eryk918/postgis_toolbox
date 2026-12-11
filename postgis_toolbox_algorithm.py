@@ -1,22 +1,32 @@
 # -*- coding: utf-8 -*-
+import os
+import textwrap
 from typing import List, Tuple, Optional
 
+from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt import sip
+from qgis.PyQt.QtWidgets import QWidget, QComboBox
 from qgis.core import QgsProcessingAlgorithm, QgsProcessingException, \
-    QgsProcessingParameterProviderConnection, \
-    QgsProcessingParameterDatabaseSchema, \
-    QgsProcessingParameterDatabaseTable, \
+    QgsProcessingParameterEnum, QgsProcessingParameterString, \
     QgsProcessingParameterBoolean, QgsProcessingOutputVectorLayer, \
     QgsProcessingOutputRasterLayer, QgsProcessingContext, \
     QgsProcessingFeedback, QgsProviderConnectionException, \
     QgsAbstractDatabaseProviderConnection, \
     QgsDataSourceUri, QgsVectorLayer, QgsRasterLayer, QgsMapLayer, \
-    QgsWkbTypes
+    QgsWkbTypes, QgsFeatureRequest, Qgis, \
+    QgsProcessingParameterVectorLayer, QgsProcessingParameterMultipleLayers, \
+    QgsProviderRegistry, QgsProject
+from qgis.gui import QgsMapLayerComboBox
 
 from .utils import tr, get_plugin_object, remove_unsupported_chars, \
     PROCESSING_LAYERS_GROUP, quote_identifier, quote_literal, qualified_name, \
-    postgres_metadata, connection_uri
+    same_database, create_connection_from_uri, plugin_dir
 
 OVERVIEW_LEVELS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]
+POSTGIS_DOCS_URL = 'https://postgis.net/docs/{0}.html'
+POSTGIS_PROVIDERS = ('postgres', 'postgresraster')
+VECTOR_PARAMETERS = (QgsProcessingParameterVectorLayer,
+                     QgsProcessingParameterMultipleLayers)
 
 
 def select_columns(alias: str, columns: List[str]) -> str:
@@ -27,41 +37,192 @@ def select_columns(alias: str, columns: List[str]) -> str:
 
 
 class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
+    INPUT = 'INPUT'
+    SELECTED = 'SELECTED'
     OUTPUT = 'OUTPUT'
-    CONNECTION = 'CONNECTION'
     DEST_SCHEMA = 'DEST_SCHEMA'
     DEST_TABLE = 'DEST_TABLE'
     OVERWRITE = 'OVERWRITE'
     LOAD_TO_PROJECT = 'LOAD_TO_PROJECT'
+    HELP_PAGE = 'reference'
+    TABLE_OUTPUT = True
+    ANY_LAYER_PARAMETERS = ()
+    selection_filters = {}
 
-    def default_connection_name(self) -> Optional[str]:
-        plugin = get_plugin_object()
-        if not plugin.db or not plugin.connection_name:
-            return None
-        saved_connection = postgres_metadata().findConnection(
-            plugin.connection_name)
-        if saved_connection is None:
-            return None
-        if connection_uri(saved_connection).database() == \
-                connection_uri(plugin.db).database():
-            return plugin.connection_name
-        return None
+    def help_text(self) -> str:
+        return ''
 
-    def add_connection_parameter(self) -> None:
-        self.addParameter(QgsProcessingParameterProviderConnection(
-            self.CONNECTION, tr('Database connection'), 'postgres',
-            defaultValue=self.default_connection_name()))
+    def shortHelpString(self):
+        paragraphs = [self.help_text(), tr(
+            'The algorithm works on the active database of PostGIS Toolbox. '
+            'Input layers have to be PostGIS layers stored in it.')]
+        if self.parameterDefinition(self.SELECTED) is not None:
+            paragraphs.append(tr(
+                'With Selected features only checked, only the features '
+                'selected in the input layer are processed. The layer needs '
+                'a primary key for that.'))
+        if any(isinstance(definition, VECTOR_PARAMETERS)
+               for definition in self.parameterDefinitions()):
+            paragraphs.append(tr(
+                'A filter set on a vector input layer is respected.'))
+        if self.TABLE_OUTPUT:
+            paragraphs.append(tr(
+                'The result is saved as a new table in the chosen schema of '
+                'that database. When overwriting is enabled, an existing '
+                'table with the same name is dropped first.'))
+        paragraphs.append(tr(
+            'Every SQL statement is written to the log before it runs.'))
+        return '\n'.join(
+            paragraph for paragraph in paragraphs if paragraph)
+
+    def helpUrl(self):
+        return POSTGIS_DOCS_URL.format(self.HELP_PAGE)
+
+    def icon(self):
+        return QIcon(self.svgIconPath())
+
+    def svgIconPath(self):
+        name = 'algorithm_raster.svg' if self.groupId() == 'raster' \
+            else 'algorithm_vector.svg'
+        return os.path.join(plugin_dir, 'icons', name)
+
+    def createCustomParametersWidget(self, parent=None):
+        try:
+            from processing.gui.AlgorithmDialog import AlgorithmDialog
+            dialog = AlgorithmDialog(self, False, parent)
+        except ImportError:
+            try:
+                from processing.gui.algorithm_widget import AlgorithmWidget
+                dialog = AlgorithmWidget(self, parent=parent)
+            except ImportError:
+                return None
+        dialog.setWindowIcon(self.icon())
+        self.restrict_layer_widgets(dialog)
+        return dialog
+
+    def panel_wrappers(self, dialog: QWidget) -> dict:
+        panel = dialog.mainWidget() if hasattr(dialog, 'mainWidget') \
+            else None
+        wrappers = getattr(panel, 'wrappers', {})
+        if callable(wrappers):
+            wrappers = wrappers()
+        if isinstance(wrappers, dict):
+            return wrappers
+        return {wrapper.parameterDefinition().name(): wrapper
+                for wrapper in wrappers}
+
+    def other_database_layers(self) -> List[QgsMapLayer]:
+        active = get_plugin_object().db
+        if active is None:
+            return []
+        active_uri = QgsDataSourceUri(active.uri())
+        if not active_uri.database() or not active_uri.host():
+            return []
+        layers = []
+        for layer in QgsProject.instance().mapLayers().values():
+            if layer.providerType() not in POSTGIS_PROVIDERS:
+                continue
+            uri = QgsDataSourceUri(layer.source())
+            if uri.database() and uri.host() and (
+                    uri.database() != active_uri.database()
+                    or uri.host() != active_uri.host()):
+                layers.append(layer)
+        return layers
+
+    def restrict_layer_widgets(self, dialog: QWidget) -> None:
+        excluded = [
+            name for name in QgsProviderRegistry.instance().providerList()
+            if name not in POSTGIS_PROVIDERS]
+        other_layers = self.other_database_layers()
+        for name, wrapper in self.panel_wrappers(dialog).items():
+            widget = wrapper.wrappedWidget() \
+                if name not in self.ANY_LAYER_PARAMETERS else None
+            if widget is None:
+                continue
+            for combo in widget.findChildren(QComboBox):
+                if combo.inherits('QgsMapLayerComboBox'):
+                    layer_combo = sip.cast(combo, QgsMapLayerComboBox)
+                    layer_combo.setExcludedProviders(excluded)
+                    layer_combo.setExceptedLayerList(other_layers)
+
+    def canExecute(self):
+        if get_plugin_object().db is None:
+            return False, tr(
+                'Set an active database in PostGIS Toolbox first.')
+        return True, ''
+
+    def add_selected_parameter(self) -> None:
+        self.addParameter(QgsProcessingParameterBoolean(
+            self.SELECTED, tr('Selected features only'), False))
+
+    def prepareAlgorithm(self, parameters, context, feedback):
+        self.selection_filters = {}
+        if self.parameterDefinition(self.SELECTED) is None \
+                or not self.parameterAsBool(
+                    parameters, self.SELECTED, context):
+            return True
+        for layer in self.selection_layers(parameters, context):
+            self.selection_filters[layer.id()] = self.selection_filter(layer)
+        return True
+
+    def selection_layers(self, parameters: dict, context) -> list:
+        layer = self.parameterAsVectorLayer(parameters, self.INPUT, context)
+        return [layer] if layer is not None else []
+
+    def selection_filter(self, layer: QgsVectorLayer) -> str:
+        keys = layer.primaryKeyAttributes()
+        if not keys:
+            raise QgsProcessingException(
+                tr('Layer "{0}" has no primary key, so its selection cannot '
+                   'be used.').format(layer.name()))
+        if not layer.selectedFeatureCount():
+            raise QgsProcessingException(
+                tr('Layer "{0}" has no selected features.').format(
+                    layer.name()))
+        request = QgsFeatureRequest().setSubsetOfAttributes(keys).setFlags(
+            QgsFeatureRequest.Flag.NoGeometry)
+        rows = [
+            ', '.join(self.sql_literal(feature.attribute(key))
+                      for key in keys)
+            for feature in layer.getSelectedFeatures(request)]
+        columns = ', '.join(
+            quote_identifier(layer.fields().at(key).name()) for key in keys)
+        if len(keys) == 1:
+            return f'{columns} IN ({", ".join(rows)})'
+        values = ', '.join(f'({row})' for row in rows)
+        return f'({columns}) IN ({values})'
+
+    def sql_literal(self, value) -> str:
+        if isinstance(value, int) and not isinstance(value, bool):
+            return str(value)
+        return quote_literal(str(value))
+
+    def input_source(self, layer: QgsMapLayer,
+                     selected: bool = True) -> Tuple[str, str]:
+        schema, table, geom_column = self.layer_table(layer)
+        source = qualified_name(schema, table)
+        layer_filter = QgsDataSourceUri(layer.source()).sql()
+        conditions = [f'({layer_filter})'] if layer_filter else []
+        selection = self.selection_filters.get(layer.id()) if selected \
+            else None
+        if selection:
+            conditions.append(selection)
+        if conditions:
+            source = f'(SELECT * FROM {source} ' \
+                     f'WHERE {" AND ".join(conditions)})'
+        return source, geom_column
 
     def add_output_parameters(self, default_table: str,
                               raster: bool = False) -> None:
-        self.addParameter(QgsProcessingParameterDatabaseSchema(
-            self.DEST_SCHEMA, tr('Output schema'),
-            connectionParameterName=self.CONNECTION, defaultValue='public'))
-        self.addParameter(QgsProcessingParameterDatabaseTable(
+        schemas = getattr(get_plugin_object(), 'schema_names', [])
+        default_schema = 'public' if 'public' in schemas \
+            else (schemas[0] if schemas else None)
+        self.addParameter(QgsProcessingParameterEnum(
+            self.DEST_SCHEMA, tr('Output schema'), options=schemas,
+            defaultValue=default_schema, usesStaticStrings=True))
+        self.addParameter(QgsProcessingParameterString(
             self.DEST_TABLE, tr('Output table name'),
-            connectionParameterName=self.CONNECTION,
-            schemaParameterName=self.DEST_SCHEMA,
-            defaultValue=default_table, allowNewTableNames=True))
+            defaultValue=default_table))
         self.addParameter(QgsProcessingParameterBoolean(
             self.OVERWRITE, tr('Overwrite table if exists'), True))
         self.addParameter(QgsProcessingParameterBoolean(
@@ -74,21 +235,18 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
             self.addOutput(QgsProcessingOutputVectorLayer(
                 self.OUTPUT, tr('Output layer')))
 
-    def get_connection(
-            self, parameters: dict, context: QgsProcessingContext
-    ) -> QgsAbstractDatabaseProviderConnection:
-        connection_name = self.parameterAsConnectionName(
-            parameters, self.CONNECTION, context)
-        if not connection_name:
+    def get_connection(self) -> QgsAbstractDatabaseProviderConnection:
+        active = get_plugin_object().db
+        connection = create_connection_from_uri(active.uri()) \
+            if active is not None else None
+        if connection is None:
             raise QgsProcessingException(
-                tr('No database connection selected.'))
-        try:
-            return postgres_metadata().createConnection(connection_name)
-        except QgsProviderConnectionException as error:
-            raise QgsProcessingException(str(error))
+                tr('Set an active database in PostGIS Toolbox first.'))
+        return connection
 
     def execute_sql(self, connection: QgsAbstractDatabaseProviderConnection,
                     sql: str, feedback: QgsProcessingFeedback) -> list:
+        feedback.pushCommandInfo(textwrap.dedent(sql).strip())
         try:
             return connection.executeSql(sql, feedback)
         except QgsProviderConnectionException as error:
@@ -96,8 +254,9 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
 
     def get_output_target(self, parameters: dict,
                           context: QgsProcessingContext) -> Tuple[str, str]:
-        schema = self.parameterAsSchema(parameters, self.DEST_SCHEMA, context)
-        table = remove_unsupported_chars(self.parameterAsDatabaseTableName(
+        schema = self.parameterAsEnumString(
+            parameters, self.DEST_SCHEMA, context)
+        table = remove_unsupported_chars(self.parameterAsString(
             parameters, self.DEST_TABLE, context))
         if not schema or not table:
             raise QgsProcessingException(
@@ -150,17 +309,19 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
     def check_postgis_layer(
             self, layer: QgsMapLayer,
             connection: QgsAbstractDatabaseProviderConnection) -> None:
-        if layer.providerType() not in ('postgres', 'postgresraster'):
+        origin = f'{layer.providerType()}: {layer.publicSource()}'
+        if layer.providerType() not in POSTGIS_PROVIDERS:
             raise QgsProcessingException(
-                tr('Layer "{0}" is not a PostGIS layer.').format(layer.name()))
+                tr('Layer "{0}" is not a PostGIS layer ({1}).').format(
+                    layer.name(), origin))
         layer_uri = QgsDataSourceUri(layer.source())
-        conn_uri = connection_uri(connection)
-        if layer_uri.database() and conn_uri.database() and (
-                layer_uri.database() != conn_uri.database()
-                or layer_uri.host() != conn_uri.host()):
+        layer_connection = create_connection_from_uri(
+            layer_uri.connectionInfo(False))
+        if layer_connection is not None and not same_database(
+                layer_connection, connection):
             raise QgsProcessingException(
-                tr('Layer "{0}" is not stored in the selected database.')
-                .format(layer.name()))
+                tr('Layer "{0}" is not stored in the active database ({1}).')
+                .format(layer.name(), origin))
 
     def layer_table(self, layer: QgsMapLayer) -> Tuple[str, str, str]:
         uri = QgsDataSourceUri(layer.source())
@@ -175,13 +336,21 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
     def output_geometry_type(self, layer: QgsVectorLayer,
                              single: bool) -> str:
         geometry_type = layer.geometryType()
-        if geometry_type == QgsWkbTypes.PointGeometry:
+        if geometry_type == Qgis.GeometryType.Point:
             type_name = 'POINT'
-        elif geometry_type == QgsWkbTypes.LineGeometry:
+        elif geometry_type == Qgis.GeometryType.Line:
             type_name = 'LINESTRING'
         else:
             type_name = 'POLYGON'
         return type_name if single else f'MULTI{type_name}'
+
+    def collection_type(self, layer: QgsVectorLayer) -> int:
+        geometry_type = layer.geometryType()
+        if geometry_type == Qgis.GeometryType.Point:
+            return 1
+        if geometry_type == Qgis.GeometryType.Line:
+            return 2
+        return 3
 
     def create_geometry_index(
             self, connection: QgsAbstractDatabaseProviderConnection,
@@ -196,7 +365,7 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
     def output_wkb_types(
             self, connection: QgsAbstractDatabaseProviderConnection,
             schema: str, table: str,
-            feedback: QgsProcessingFeedback) -> List[QgsWkbTypes.Type]:
+            feedback: QgsProcessingFeedback) -> List[Qgis.WkbType]:
         rows = self.execute_sql(connection, f'''
             SELECT DISTINCT GeometryType("geom")
             FROM {qualified_name(schema, table)}
@@ -204,12 +373,12 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
         ''', feedback)
         wkb_types = [QgsWkbTypes.parseType(row[0]) for row in rows if row[0]]
         return [wkb_type for wkb_type in wkb_types
-                if wkb_type != QgsWkbTypes.Unknown]
+                if wkb_type != Qgis.WkbType.Unknown]
 
     def create_output_vector_layer(
             self, connection: QgsAbstractDatabaseProviderConnection,
             schema: str, table: str, name: str,
-            wkb_type: Optional[QgsWkbTypes.Type] = None) -> QgsVectorLayer:
+            wkb_type: Optional[Qgis.WkbType] = None) -> QgsVectorLayer:
         uri = QgsDataSourceUri(connection.uri())
         uri.setDataSource(schema, table, 'geom')
         if wkb_type is not None:
