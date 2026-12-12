@@ -5,6 +5,9 @@ vectors and rasters, keeping tables in shape, writing SQL and running a bunch
 of PostGIS operations straight from the Processing toolbox. Everything runs
 in the database, QGIS just drives.
 
+New here? The [user guide](docs/README.md) walks through every tool with
+screenshots, starting with a ten-minute quick start.
+
 ## What's in the box
 
 **Toolbar**

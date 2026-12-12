@@ -21,7 +21,7 @@ from .postgis_toolbox_provider import PostGISToolboxProvider
 from .utils import tr, plugin_dir, get_active_db_info, plugin_name, \
     show_error, show_warning, database_name, save_setting, read_setting, Qt, \
     get_connection_names, create_connection, connection_for_database, \
-    check_connection, get_schema_names
+    check_connection, get_schema_names, connection_uri
 
 cmd_folder = os.path.split(inspect.getfile(inspect.currentframe()))[0]
 
@@ -261,7 +261,8 @@ class PostGISToolboxPlugin(object):
                    'Install it from the plugin manager and try again.'))
             return
         manager = self.db_manager_plugin.run()
-        if not manager.select_connection(self.connection_name):
+        if not manager.select_connection(
+                self.connection_name, connection_uri(self.db)):
             self.db_manager_plugin.close()
             show_error(
                 iface.mainWindow(),

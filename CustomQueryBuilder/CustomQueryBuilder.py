@@ -9,7 +9,7 @@ from typing import List, Optional
 from qgis.PyQt.QtCore import QModelIndex
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QPushButton, QHBoxLayout, QDialog
-from qgis.core import Qgis
+from qgis.core import Qgis, QgsDataSourceUri
 from qgis.gui import QgisInterface
 
 from .UI.new_object_dialog import NewObjectDialog
@@ -228,9 +228,33 @@ class FilteredDBManager(DBManager):
                     return index
         return QModelIndex()
 
-    def select_connection(self, connection_name: str) -> bool:
+    def database_key(self, uri: QgsDataSourceUri) -> tuple:
+        return uri.service(), uri.host(), uri.port(), uri.database()
+
+    def use_database(self, index: QModelIndex,
+                     uri: QgsDataSourceUri) -> bool:
+        model = self.tree.model()
+        connection = model.getItem(index)
+        current = connection.database()
+        if current is not None and \
+                self.database_key(current.uri()) == self.database_key(uri):
+            return True
+        try:
+            if not connection.connectToUri(uri):
+                return False
+        except BaseError as error:
+            DlgDbError.showError(error, self)
+            return False
+        model.refreshItem(connection)
+        return True
+
+    def select_connection(
+            self, connection_name: str,
+            uri: Optional[QgsDataSourceUri] = None) -> bool:
         index = self.connection_index(connection_name)
         if not index.isValid():
+            return False
+        if uri is not None and not self.use_database(index, uri):
             return False
         self.tree.setExpanded(index, True)
         self.tree.setCurrentIndex(index)
@@ -246,6 +270,8 @@ class FilteredDBManager(DBManager):
             return None
         query = CustomDbSqlWindow(self.iface, db, self)
         db_name = db.connection().connectionName()
+        if db.uri().database():
+            db_name = f'{db_name}, {db.uri().database()}'
         index = self.tabs.addTab(query, tr('Query ({0})').format(db_name))
         self.tabs.setTabIcon(index, db.connection().icon())
         self.tabs.setCurrentIndex(index)
