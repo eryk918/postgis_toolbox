@@ -5,7 +5,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterField, QgsProcessingParameterEnum
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 REPAIR_METHODS = ['ST_Buffer', 'ST_MakeValid']
@@ -72,13 +72,11 @@ class PostGISToolboxVectorMakeValid(PostGISToolboxAlgorithm):
             geom_query = f'ST_Buffer(ST_Buffer({input_geom}, 0.001), -0.001)'
         else:
             geom_query = f'ST_MakeValid({input_geom})'
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {select_columns('input_table', columns)}
-                    {geom_query} AS "geom"
-                FROM {source} AS input_table
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {select_columns('input_table', columns)}
+                {geom_query} AS "geom"
+            FROM {source} AS input_table
+        ''')
 
     def name(self):
         return 'repair_geometry'

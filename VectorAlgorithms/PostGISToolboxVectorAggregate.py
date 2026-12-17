@@ -5,7 +5,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterField
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier
+    quote_identifier
 from ..utils import tr
 
 
@@ -64,14 +64,12 @@ class PostGISToolboxVectorAggregate(PostGISToolboxAlgorithm):
             f'AS {quote_identifier(column)}, '
             for column in columns
         )
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {aggregated_columns}{quote_identifier(group_column)},
-                    ST_Union({quote_identifier(geom_column)}) AS "geom"
-                FROM {source} AS source_table
-                GROUP BY {quote_identifier(group_column)}
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {aggregated_columns}{quote_identifier(group_column)},
+                ST_Union({quote_identifier(geom_column)}) AS "geom"
+            FROM {source} AS source_table
+            GROUP BY {quote_identifier(group_column)}
+        ''')
 
     def name(self):
         return 'vector_aggregate'

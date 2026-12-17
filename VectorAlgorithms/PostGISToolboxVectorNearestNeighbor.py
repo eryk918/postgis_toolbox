@@ -6,7 +6,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterNumber, QgsProcessing, QgsVectorLayer
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 
@@ -137,21 +137,19 @@ class PostGISToolboxVectorNearestNeighbor(PostGISToolboxAlgorithm):
             if neighbor_id else ''
         id_column = 'g2.neighbor_id AS "neighbor_id", ' if neighbor_id \
             else ''
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {select_columns('g1', columns)}{id_column}
-                    g2.dist AS "distance", {geom_part}
-                FROM {source} AS g1
-                CROSS JOIN LATERAL (
-                    SELECT {id_source}{distance} AS dist
-                    FROM {neighbor_source}
-                        AS n
-                    {where}
-                    ORDER BY dist
-                    LIMIT {neighbor_count}
-                ) AS g2
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {select_columns('g1', columns)}{id_column}
+                g2.dist AS "distance", {geom_part}
+            FROM {source} AS g1
+            CROSS JOIN LATERAL (
+                SELECT {id_source}{distance} AS dist
+                FROM {neighbor_source}
+                    AS n
+                {where}
+                ORDER BY dist
+                LIMIT {neighbor_count}
+            ) AS g2
+        ''')
 
     def name(self):
         return 'vector_nearest_neighbor'

@@ -4,7 +4,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessing
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier
+    quote_identifier
 from ..utils import tr
 
 
@@ -64,14 +64,12 @@ class PostGISToolboxVectorGeneratePolygonFromPoints(PostGISToolboxAlgorithm):
             self, out_schema: str, out_table: str, source: str,
             geom_column: str, concavity_ratio: float,
             allow_holes: bool) -> str:
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT ST_ConcaveHull(
-                    ST_Union({quote_identifier(geom_column)}),
-                    {concavity_ratio}, {allow_holes}) AS "geom"
-                FROM {source} AS source_table
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT ST_ConcaveHull(
+                ST_Union({quote_identifier(geom_column)}),
+                {concavity_ratio}, {allow_holes}) AS "geom"
+            FROM {source} AS source_table
+        ''')
 
     def name(self):
         return 'vector_polygon_from_points'

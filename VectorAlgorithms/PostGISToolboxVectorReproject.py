@@ -6,7 +6,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingException, QgsVectorLayer, QgsWkbTypes
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 
@@ -74,14 +74,12 @@ class PostGISToolboxVectorReproject(PostGISToolboxAlgorithm):
             self, out_schema: str, out_table: str, source: str,
             geom_column: str, columns: List[str], geometry_type: str,
             srid: int) -> str:
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {select_columns('input_table', columns)}
-                    ST_Transform(input_table.{quote_identifier(geom_column)},
-                        {srid})::geometry({geometry_type}, {srid}) AS "geom"
-                FROM {source} AS input_table
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {select_columns('input_table', columns)}
+                ST_Transform(input_table.{quote_identifier(geom_column)},
+                    {srid})::geometry({geometry_type}, {srid}) AS "geom"
+            FROM {source} AS input_table
+        ''')
 
     def name(self):
         return 'vector_reproject'

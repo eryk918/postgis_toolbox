@@ -1,7 +1,8 @@
 # Processing algorithms
 
 26 algorithms that run inside the database: 16 for vectors, 10 for
-rasters. QGIS sends SQL, PostGIS does the work, the result is a new table.
+rasters. QGIS sends SQL, PostGIS does the work, the result is a new table
+or view.
 
 [Back to the guide](README.md)
 
@@ -18,8 +19,9 @@ rasters. QGIS sends SQL, PostGIS does the work, the result is a new table.
   Without an active database the algorithm does not open.
 * Input layers have to be PostGIS layers of that database. The layer lists
   show only those. Add tables to the project from the table registry.
-* The result is a new table. A layer made from it goes to the *Processing
-  results* group.
+* The result is a new table, for vector results also a view or a
+  materialized view. A layer made from it goes to the *Processing results*
+  group.
 * Distances, sizes and tolerances are in the units of the layer coordinate
   system: metres for most projected systems, degrees for geographic ones.
 
@@ -32,21 +34,37 @@ Parameters that repeat:
 | Selected features only | uses only the features selected in the input layer; the layer needs a primary key |
 | Choose columns from input layer | columns copied to the result, empty means all |
 | Output schema | schema of the active database for the result |
-| Output table name | name of the new table |
-| Overwrite table if exists | drops a table with the same name first, otherwise the algorithm stops |
+| Output table name | name of the new table or view |
+| Save result as | vector results only: *Table*, *View* or *Materialized view* |
+| Overwrite table or view if exists | drops a table or view with the same name first, otherwise the algorithm stops |
 | Add result layer to the project | loads the result when the algorithm ends |
 | Create raster overviews | raster results only: builds overviews for the new raster |
 
 Also:
 
-* A filter set on a vector input layer (*Layer → Filter...*) is respected.
-  Filters on raster layers are not.
+* A filter set on an input layer (*Layer → Filter...*) is respected, for
+  vectors and rasters.
 * The **Log** tab prints every SQL statement before it runs. Copy it to
-  the query editor to change it or save it as a view.
+  the query editor to change it.
 * The panel on the right describes the algorithm. **Help** opens the page
   of the PostGIS function on postgis.net.
 * Batch mode and the model designer work. There the layer lists are not
   filtered, so a wrong layer is reported when the algorithm starts.
+
+Views:
+
+* A **View** stores only the query. It is calculated again on every read,
+  so it follows the source table and is slower to draw. No index.
+* A **Materialized view** stores the rows, with a spatial index. Update it
+  with `REFRESH MATERIALIZED VIEW`.
+* Both get a `row_id` column with the row number, QGIS uses it as the key.
+* With **Selected features only** the keys of the selected features are
+  written into the view, so it stays on that selection. The same goes for
+  a layer filter.
+* A view depends on its source table. The table cannot be dropped without
+  dropping the view.
+* **Generate points** as a view gives other points on every read. Use a
+  table or a materialized view.
 
 ## Vector
 

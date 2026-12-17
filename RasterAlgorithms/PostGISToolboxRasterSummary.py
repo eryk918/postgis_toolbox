@@ -3,8 +3,7 @@ from qgis.core import QgsProcessingParameterRasterLayer, \
     QgsProcessingParameterBand, QgsProcessingParameterFileDestination, \
     QgsProcessingException
 
-from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name
+from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm
 from ..utils import tr, database_name
 
 
@@ -28,12 +27,13 @@ class PostGISToolboxRasterSummary(PostGISToolboxAlgorithm):
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
         schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source = self.input_source(raster_layer)[0]
         band_number = self.parameterAsInt(parameters, self.BAND, context)
         output_path = self.parameterAsFileOutput(
             parameters, self.SAVE, context)
 
         rows = self.execute_sql(connection, self.generate_statistics_query(
-            schema, table, rast_column, band_number), feedback)
+            raster_source, rast_column, band_number), feedback)
         if not rows or rows[0][0] is None:
             raise QgsProcessingException(
                 tr('No statistics could be computed for the raster.'))
@@ -54,12 +54,12 @@ class PostGISToolboxRasterSummary(PostGISToolboxAlgorithm):
             html_file.write(html)
         return {self.SAVE: output_path}
 
-    def generate_statistics_query(self, schema: str, table: str,
+    def generate_statistics_query(self, raster_source: str,
                                   rast_column: str, band_number: int) -> str:
         return f'''
             WITH union_raster AS (
                 SELECT ST_Union("{rast_column}", {band_number}) AS rast_union
-                FROM {qualified_name(schema, table)}
+                FROM {raster_source} AS source_tiles
             )
             SELECT (stats).count, (stats).sum, (stats).mean, (stats).stddev,
                 (stats).min, (stats).max

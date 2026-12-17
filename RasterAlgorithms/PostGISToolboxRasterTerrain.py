@@ -47,7 +47,7 @@ class PostGISToolboxRasterTerrain(PostGISToolboxAlgorithm):
         connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
-        schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source, rast_column = self.input_source(raster_layer)
         band = self.parameterAsInt(parameters, self.BAND, context)
         method = self.parameterAsEnum(parameters, self.METHOD, context)
         units = SLOPE_UNITS[self.parameterAsEnum(
@@ -63,7 +63,7 @@ class PostGISToolboxRasterTerrain(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_terrain_query(
-            out_schema, out_table, schema, table, rast_column, band, method,
+            out_schema, out_table, raster_source, rast_column, band, method,
             units, azimuth, altitude), feedback)
         feedback.setProgress(70)
         self.finish_raster_table(connection, out_schema, out_table, overviews,
@@ -83,7 +83,7 @@ class PostGISToolboxRasterTerrain(PostGISToolboxAlgorithm):
         }
 
     def generate_terrain_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, raster_source: str,
             rast_column: str, band: int, method: int, units: str,
             azimuth: float, altitude: float) -> str:
         if method == 0:
@@ -100,7 +100,7 @@ class PostGISToolboxRasterTerrain(PostGISToolboxAlgorithm):
             CREATE TABLE {qualified_name(out_schema, out_table)} AS (
                 WITH tiles AS (
                     SELECT row_number() OVER () AS rid, {source} AS rast
-                    FROM {qualified_name(schema, table)}
+                    FROM {raster_source} AS source_tiles
                     WHERE {source} IS NOT NULL
                 )
                 SELECT tiles.rid AS "rid", {function} AS "rast"

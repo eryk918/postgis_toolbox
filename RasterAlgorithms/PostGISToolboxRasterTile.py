@@ -29,7 +29,7 @@ class PostGISToolboxRasterTile(PostGISToolboxAlgorithm):
         connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
-        schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source, rast_column = self.input_source(raster_layer)
         size_x = self.parameterAsInt(parameters, self.SIZE_X, context)
         size_y = self.parameterAsInt(parameters, self.SIZE_Y, context)
         overviews = self.parameterAsBool(parameters, self.OVERVIEWS, context)
@@ -40,7 +40,7 @@ class PostGISToolboxRasterTile(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_raster_tiles_query(
-            out_schema, out_table, schema, table, rast_column, size_x,
+            out_schema, out_table, raster_source, rast_column, size_x,
             size_y), feedback)
         feedback.setProgress(70)
         self.finish_raster_table(connection, out_schema, out_table, overviews,
@@ -59,13 +59,13 @@ class PostGISToolboxRasterTile(PostGISToolboxAlgorithm):
         }
 
     def generate_raster_tiles_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, raster_source: str,
             rast_column: str, size_x: int, size_y: int) -> str:
         return f'''
             CREATE TABLE {qualified_name(out_schema, out_table)} AS (
                 WITH merged_raster AS (
                     SELECT ST_Union("{rast_column}") AS merged
-                    FROM {qualified_name(schema, table)}
+                    FROM {raster_source} AS source_tiles
                 )
                 SELECT row_number() OVER () AS "rid",
                     ST_Tile(merged, {size_x}, {size_y}) AS "{rast_column}"

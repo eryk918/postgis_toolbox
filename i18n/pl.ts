@@ -237,9 +237,8 @@ Opcja kafelkowania została wymuszona.</translation>
         <translation>Nazwa tabeli wyjściowej</translation>
     </message>
     <message>
-        <location filename="../VectorAlgorithms/PostGISToolboxVectorNearestNeighbor.py" line="97"/>
-        <source>Overwrite table if exists</source>
-        <translation>Nadpisz tabelę jeżeli istnieje</translation>
+        <source>Overwrite table or view if exists</source>
+        <translation>Nadpisz tabelę lub widok, jeżeli istnieje</translation>
     </message>
     <message>
         <location filename="../VectorAlgorithms/PostGISToolboxVectorNearestNeighbor.py" line="102"/>
@@ -617,8 +616,8 @@ Czy chcesz kontynuować?</translation>
         <translation>Warstwa wynikowa</translation>
     </message>
     <message>
-        <source>Table &quot;{0}&quot;.&quot;{1}&quot; already exists.</source>
-        <translation>Tabela &quot;{0}&quot;.&quot;{1}&quot; już istnieje.</translation>
+        <source>Table or view &quot;{0}&quot;.&quot;{1}&quot; already exists.</source>
+        <translation>Tabela lub widok &quot;{0}&quot;.&quot;{1}&quot; już istnieje.</translation>
     </message>
     <message>
         <source>Layer &quot;{0}&quot; is not a PostGIS layer ({1}).</source>
@@ -1645,8 +1644,8 @@ Mimo to otworzyć &quot;{0}&quot;?</translation>
         <translation>Najpierw ustaw aktywną bazę w PostGIS Toolbox.</translation>
     </message>
     <message>
-        <source>The result is saved as a new table in the chosen schema of that database. When overwriting is enabled, an existing table with the same name is dropped first.</source>
-        <translation>Wynik trafia do nowej tabeli w wybranym schemacie tej bazy. Przy włączonym nadpisywaniu istniejąca tabela o tej samej nazwie jest najpierw usuwana.</translation>
+        <source>The result is saved as a new table in the chosen schema of that database. When overwriting is enabled, an existing table or view with the same name is dropped first.</source>
+        <translation>Wynik trafia do nowej tabeli w wybranym schemacie tej bazy. Przy włączonym nadpisywaniu istniejąca tabela lub widok o tej samej nazwie są najpierw usuwane.</translation>
     </message>
     <message>
         <source>Merges features sharing a value in the chosen column into one feature.</source>
@@ -1939,8 +1938,8 @@ Ctrl+klik łączy z ostatnio używaną bazą</translation>
         <translation>Widoki</translation>
     </message>
     <message>
-        <source>A filter set on a vector input layer is respected.</source>
-        <translation>Filtr ustawiony na wektorowej warstwie wejściowej jest uwzględniany.</translation>
+        <source>A filter set on an input layer is respected.</source>
+        <translation>Filtr ustawiony na warstwie wejściowej jest uwzględniany.</translation>
     </message>
     <message>
         <source>Add</source>
@@ -2247,6 +2246,14 @@ Jego funkcje i typy znikną.</translation>
     <message>
         <source>Collecting data...</source>
         <translation>Zbieranie danych...</translation>
+    </message>
+    <message>
+        <source>Save result as</source>
+        <translation>Zapisz wynik jako</translation>
+    </message>
+    <message>
+        <source>The result can also be saved as a view or a materialized view. A view is calculated again every time it is read. Both get a row number column used as the layer key.</source>
+        <translation>Wynik można też zapisać jako widok lub widok zmaterializowany. Widok jest liczony od nowa przy każdym odczycie. Oba dostają kolumnę z numerem wiersza, która służy za klucz warstwy.</translation>
     </message>
 </context>
 <context>

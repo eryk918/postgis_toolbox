@@ -6,7 +6,7 @@ from qgis.core import QgsProcessingParameterMultipleLayers, \
     QgsVectorLayer
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier
+    quote_identifier
 from ..utils import tr
 
 INTEGER_TYPES = {'int2', 'int4', 'int8'}
@@ -85,11 +85,9 @@ class PostGISToolboxVectorMerge(PostGISToolboxAlgorithm):
                 SELECT {columns}{geom_part} AS "geom"
                 FROM {source} AS {alias}
             ''')
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                {' UNION '.join(selects)}
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            {' UNION '.join(selects)}
+        ''')
 
     def merged_columns(self, layers: List[QgsVectorLayer]) -> dict:
         found = {}

@@ -15,6 +15,7 @@ from qgis.core import QgsProcessingAlgorithm, QgsProcessingException, \
     QgsDataSourceUri, QgsVectorLayer, QgsRasterLayer, QgsMapLayer, \
     QgsWkbTypes, QgsFeatureRequest, Qgis, \
     QgsProcessingParameterVectorLayer, QgsProcessingParameterMultipleLayers, \
+    QgsProcessingParameterRasterLayer, \
     QgsProviderRegistry, QgsProject
 from qgis.gui import QgsMapLayerComboBox
 
@@ -25,8 +26,12 @@ from .utils import tr, get_plugin_object, remove_unsupported_chars, \
 OVERVIEW_LEVELS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]
 POSTGIS_DOCS_URL = 'https://postgis.net/docs/{0}.html'
 POSTGIS_PROVIDERS = ('postgres', 'postgresraster')
-VECTOR_PARAMETERS = (QgsProcessingParameterVectorLayer,
-                     QgsProcessingParameterMultipleLayers)
+LAYER_PARAMETERS = (QgsProcessingParameterVectorLayer,
+                    QgsProcessingParameterRasterLayer,
+                    QgsProcessingParameterMultipleLayers)
+OUTPUT_TABLE, OUTPUT_VIEW, OUTPUT_MATERIALIZED_VIEW = range(3)
+RELATION_KINDS = {'v': 'VIEW', 'm': 'MATERIALIZED VIEW',
+                  'f': 'FOREIGN TABLE'}
 
 
 def select_columns(alias: str, columns: List[str]) -> str:
@@ -42,12 +47,16 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
     OUTPUT = 'OUTPUT'
     DEST_SCHEMA = 'DEST_SCHEMA'
     DEST_TABLE = 'DEST_TABLE'
+    OUTPUT_TYPE = 'OUTPUT_TYPE'
     OVERWRITE = 'OVERWRITE'
     LOAD_TO_PROJECT = 'LOAD_TO_PROJECT'
     HELP_PAGE = 'reference'
     TABLE_OUTPUT = True
     ANY_LAYER_PARAMETERS = ()
     selection_filters = {}
+    output_kind = OUTPUT_TABLE
+    output_key = 'row_id'
+    output_connection = None
 
     def help_text(self) -> str:
         return ''
@@ -61,15 +70,20 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
                 'With Selected features only checked, only the features '
                 'selected in the input layer are processed. The layer needs '
                 'a primary key for that.'))
-        if any(isinstance(definition, VECTOR_PARAMETERS)
+        if any(isinstance(definition, LAYER_PARAMETERS)
                for definition in self.parameterDefinitions()):
             paragraphs.append(tr(
-                'A filter set on a vector input layer is respected.'))
+                'A filter set on an input layer is respected.'))
         if self.TABLE_OUTPUT:
             paragraphs.append(tr(
                 'The result is saved as a new table in the chosen schema of '
                 'that database. When overwriting is enabled, an existing '
-                'table with the same name is dropped first.'))
+                'table or view with the same name is dropped first.'))
+        if self.parameterDefinition(self.OUTPUT_TYPE) is not None:
+            paragraphs.append(tr(
+                'The result can also be saved as a view or a materialized '
+                'view. A view is calculated again every time it is read. '
+                'Both get a row number column used as the layer key.'))
         paragraphs.append(tr(
             'Every SQL statement is written to the log before it runs.'))
         return '\n'.join(
@@ -116,18 +130,25 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
         if active is None:
             return []
         active_uri = QgsDataSourceUri(active.uri())
-        if not active_uri.database() or not active_uri.host():
-            return []
-        layers = []
-        for layer in QgsProject.instance().mapLayers().values():
-            if layer.providerType() not in POSTGIS_PROVIDERS:
-                continue
-            uri = QgsDataSourceUri(layer.source())
-            if uri.database() and uri.host() and (
-                    uri.database() != active_uri.database()
-                    or uri.host() != active_uri.host()):
-                layers.append(layer)
-        return layers
+        return [
+            layer for layer in QgsProject.instance().mapLayers().values()
+            if layer.providerType() in POSTGIS_PROVIDERS
+            and self.other_database(
+                active_uri, QgsDataSourceUri(layer.source()))]
+
+    def other_database(self, active_uri: QgsDataSourceUri,
+                       uri: QgsDataSourceUri) -> bool:
+        both_named = bool(active_uri.database() and uri.database())
+        if active_uri.service() or uri.service():
+            if not active_uri.service() or not uri.service():
+                return False
+            if active_uri.service() != uri.service():
+                return True
+            return both_named and active_uri.database() != uri.database()
+        if not both_named or not active_uri.host() or not uri.host():
+            return False
+        return uri.database() != active_uri.database() \
+            or uri.host() != active_uri.host()
 
     def restrict_layer_widgets(self, dialog: QWidget) -> None:
         excluded = [
@@ -223,8 +244,13 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterString(
             self.DEST_TABLE, tr('Output table name'),
             defaultValue=default_table))
+        if not raster:
+            self.addParameter(QgsProcessingParameterEnum(
+                self.OUTPUT_TYPE, tr('Save result as'),
+                options=[tr('Table'), tr('View'), tr('Materialized view')],
+                defaultValue=OUTPUT_TABLE))
         self.addParameter(QgsProcessingParameterBoolean(
-            self.OVERWRITE, tr('Overwrite table if exists'), True))
+            self.OVERWRITE, tr('Overwrite table or view if exists'), True))
         self.addParameter(QgsProcessingParameterBoolean(
             self.LOAD_TO_PROJECT, tr('Add result layer to the project'),
             True))
@@ -268,15 +294,38 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
             parameters: dict, context: QgsProcessingContext,
             feedback: QgsProcessingFeedback, schema: str, table: str,
             raster: bool = False) -> None:
-        if self.parameterAsBool(parameters, self.OVERWRITE, context):
-            self.drop_table(connection, schema, table, feedback, raster)
-        elif connection.tableExists(schema, table):
+        self.output_connection = connection
+        self.output_kind = OUTPUT_TABLE
+        if not raster and \
+                self.parameterDefinition(self.OUTPUT_TYPE) is not None:
+            self.output_kind = self.parameterAsEnum(
+                parameters, self.OUTPUT_TYPE, context)
+        kind = self.relation_kind(connection, schema, table, feedback)
+        if kind is None:
+            return
+        if not self.parameterAsBool(parameters, self.OVERWRITE, context):
             raise QgsProcessingException(
-                tr('Table "{0}"."{1}" already exists.').format(schema, table))
+                tr('Table or view "{0}"."{1}" already exists.').format(
+                    schema, table))
+        self.drop_relation(connection, schema, table, kind, feedback, raster)
 
-    def drop_table(self, connection: QgsAbstractDatabaseProviderConnection,
-                   schema: str, table: str, feedback: QgsProcessingFeedback,
-                   raster: bool = False) -> None:
+    def relation_kind(self, connection: QgsAbstractDatabaseProviderConnection,
+                      schema: str, table: str,
+                      feedback: QgsProcessingFeedback) -> Optional[str]:
+        rows = self.execute_sql(connection, f'''
+            SELECT relations.relkind::text
+            FROM pg_class AS relations
+            JOIN pg_namespace AS namespaces
+                ON namespaces.oid = relations.relnamespace
+            WHERE namespaces.nspname = {quote_literal(schema)}
+                AND relations.relname = {quote_literal(table)};
+        ''', feedback)
+        return rows[0][0] if rows else None
+
+    def drop_relation(
+            self, connection: QgsAbstractDatabaseProviderConnection,
+            schema: str, table: str, kind: str,
+            feedback: QgsProcessingFeedback, raster: bool = False) -> None:
         if raster:
             overviews = self.execute_sql(connection, f'''
                 SELECT o_table_schema, o_table_name
@@ -288,9 +337,34 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
                 overview = qualified_name(overview_schema, overview_table)
                 self.execute_sql(
                     connection, f'DROP TABLE IF EXISTS {overview};', feedback)
-        self.execute_sql(connection, f'DROP TABLE IF EXISTS '
-                         f'{qualified_name(schema, table)} CASCADE;',
-                         feedback)
+        self.execute_sql(
+            connection, f'DROP {RELATION_KINDS.get(kind, "TABLE")} IF EXISTS '
+            f'{qualified_name(schema, table)} CASCADE;', feedback)
+
+    def output_statement(self, schema: str, table: str, select: str) -> str:
+        name = qualified_name(schema, table)
+        select = textwrap.dedent(select).strip()
+        if self.output_kind == OUTPUT_TABLE:
+            return f'CREATE TABLE {name} AS (\n{select}\n);'
+        self.output_key = self.free_column_name(select)
+        kind = RELATION_KINDS[
+            'v' if self.output_kind == OUTPUT_VIEW else 'm']
+        return f'CREATE {kind} {name} AS\n' \
+               f'SELECT row_number() OVER () AS ' \
+               f'{quote_identifier(self.output_key)}, result.*\n' \
+               f'FROM (\n{select}\n) AS result;'
+
+    def free_column_name(self, select: str) -> str:
+        try:
+            columns = self.output_connection.execSql(
+                f'SELECT * FROM ({select}) AS result LIMIT 0;').columns()
+        except QgsProviderConnectionException as error:
+            raise QgsProcessingException(f'{error}\n{select}')
+        name, position = 'row_id', 1
+        while name in columns:
+            position += 1
+            name = f'row_id_{position}'
+        return name
 
     def get_postgis_layer(
             self, parameters: dict, name: str, context: QgsProcessingContext,
@@ -356,6 +430,15 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
             self, connection: QgsAbstractDatabaseProviderConnection,
             schema: str, table: str, feedback: QgsProcessingFeedback,
             column: str = 'geom') -> None:
+        if self.output_kind == OUTPUT_VIEW:
+            return
+        if self.output_kind == OUTPUT_MATERIALIZED_VIEW:
+            key_index = quote_identifier(f'{table}_{self.output_key}_idx')
+            self.execute_sql(connection, f'''
+                CREATE UNIQUE INDEX {key_index}
+                ON {qualified_name(schema, table)}
+                ({quote_identifier(self.output_key)});
+            ''', feedback)
         self.execute_sql(connection, f'''
             CREATE INDEX {quote_identifier(f'{table}_{column}_idx')}
             ON {qualified_name(schema, table)}
@@ -381,6 +464,8 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
             wkb_type: Optional[Qgis.WkbType] = None) -> QgsVectorLayer:
         uri = QgsDataSourceUri(connection.uri())
         uri.setDataSource(schema, table, 'geom')
+        if self.output_kind != OUTPUT_TABLE:
+            uri.setKeyColumn(self.output_key)
         if wkb_type is not None:
             uri.setWkbType(wkb_type)
         layer = QgsVectorLayer(uri.uri(False), name, 'postgres')

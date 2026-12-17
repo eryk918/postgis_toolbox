@@ -34,7 +34,7 @@ class PostGISToolboxRasterClip(PostGISToolboxAlgorithm):
         if mask_layer is None:
             raise QgsProcessingException(
                 self.invalidSourceError(parameters, self.INPUT_CLIP))
-        schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source, rast_column = self.input_source(raster_layer)
         mask_geometry = self.mask_geometry(mask_layer, raster_layer, context)
         overviews = self.parameterAsBool(
             parameters, self.CREATE_OVERVIEWS, context)
@@ -45,7 +45,7 @@ class PostGISToolboxRasterClip(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_raster_clip_query(
-            out_schema, out_table, schema, table, rast_column,
+            out_schema, out_table, raster_source, rast_column,
             mask_geometry.asWkt(), raster_layer.crs().postgisSrid()),
             feedback)
         feedback.setProgress(70)
@@ -85,14 +85,14 @@ class PostGISToolboxRasterClip(PostGISToolboxAlgorithm):
         return geometry
 
     def generate_raster_clip_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, raster_source: str,
             rast_column: str, mask_wkt: str, srid: int) -> str:
         mask_geom = f'ST_GeomFromText({quote_literal(mask_wkt)}, {srid})'
         return f'''
             CREATE TABLE {qualified_name(out_schema, out_table)} AS (
                 SELECT "rid",
                     ST_Clip("{rast_column}", {mask_geom}) AS "{rast_column}"
-                FROM {qualified_name(schema, table)}
+                FROM {raster_source} AS source_tiles
                 WHERE ST_Intersects("{rast_column}", {mask_geom})
             );
         '''

@@ -7,7 +7,7 @@ from qgis.core import QgsProcessingParameterRasterLayer, \
     QgsProcessingException, QgsProcessing
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr, remove_unsupported_chars
 
 
@@ -44,7 +44,7 @@ class PostGISToolboxRasterSample(PostGISToolboxAlgorithm):
         raster_layer = self.get_postgis_layer(
             parameters, self.RASTER, context, connection, raster=True)
         source, geom_column = self.input_source(point_layer)
-        schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source, rast_column = self.input_source(raster_layer)
         band = self.parameterAsInt(parameters, self.BAND, context)
         columns = self.get_input_columns(
             parameters, self.FIELDS, context, point_layer)
@@ -63,7 +63,7 @@ class PostGISToolboxRasterSample(PostGISToolboxAlgorithm):
             return {}
         self.execute_sql(connection, self.generate_sample_query(
             out_schema, out_table, source, geom_column, columns,
-            qualified_name(schema, table), rast_column, band, value_column,
+            raster_source, rast_column, band, value_column,
             point_layer.crs().postgisSrid(),
             raster_layer.crs().postgisSrid()), feedback)
         feedback.setProgress(80)
@@ -91,20 +91,18 @@ class PostGISToolboxRasterSample(PostGISToolboxAlgorithm):
         if srid != raster_srid:
             point = f'ST_Transform({point}, {raster_srid})'
         raster = f'tiles.{quote_identifier(rast_column)}'
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {select_columns('points', columns)}
-                    sample.value AS {quote_identifier(value_column)},
-                    {geometry} AS "geom"
-                FROM {source} AS points
-                LEFT JOIN LATERAL (
-                    SELECT ST_Value({raster}, {band}, {point}) AS value
-                    FROM {raster_source} AS tiles
-                    WHERE ST_Intersects({raster}, {point})
-                    LIMIT 1
-                ) AS sample ON true
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {select_columns('points', columns)}
+                sample.value AS {quote_identifier(value_column)},
+                {geometry} AS "geom"
+            FROM {source} AS points
+            LEFT JOIN LATERAL (
+                SELECT ST_Value({raster}, {band}, {point}) AS value
+                FROM {raster_source} AS tiles
+                WHERE ST_Intersects({raster}, {point})
+                LIMIT 1
+            ) AS sample ON true
+        ''')
 
     def name(self):
         return 'raster_sample'

@@ -4,7 +4,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessing, QgsProcessingException, Qgis
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier
+    quote_identifier
 from ..utils import tr
 
 
@@ -73,22 +73,18 @@ class PostGISToolboxVectorGeneratePoints(PostGISToolboxAlgorithm):
                     ST_Union({quote_identifier(geom_column)}),
                     {number_of_points})'''
         if not separate:
-            return f'''
-                CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                    SELECT {points} AS "geom"
-                    FROM {source} AS source_table
-                );
-            '''
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT row_number() OVER () AS "id",
-                    dumped.geom::geometry(POINT, {srid}) AS "geom"
-                FROM (
-                    SELECT (ST_Dump({points})).geom AS geom
-                    FROM {source} AS source_table
-                ) AS dumped
-            );
-        '''
+            return self.output_statement(out_schema, out_table, f'''
+                SELECT {points} AS "geom"
+                FROM {source} AS source_table
+            ''')
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT row_number() OVER () AS "id",
+                dumped.geom::geometry(POINT, {srid}) AS "geom"
+            FROM (
+                SELECT (ST_Dump({points})).geom AS geom
+                FROM {source} AS source_table
+            ) AS dumped
+        ''')
 
     def name(self):
         return 'vector_generate_points'

@@ -42,7 +42,7 @@ class PostGISToolboxRasterResample(PostGISToolboxAlgorithm):
         connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
-        schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source, rast_column = self.input_source(raster_layer)
         scale_value = self.parameterAsDouble(
             parameters, self.SCALE_VALUE, context)
         resampling_algorithm = RESAMPLING_ALGORITHMS[
@@ -56,7 +56,7 @@ class PostGISToolboxRasterResample(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_raster_resample_query(
-            out_schema, out_table, schema, table, rast_column, scale_value,
+            out_schema, out_table, raster_source, rast_column, scale_value,
             resampling_algorithm, max_error), feedback)
         feedback.setProgress(70)
         self.finish_raster_table(connection, out_schema, out_table, overviews,
@@ -75,7 +75,7 @@ class PostGISToolboxRasterResample(PostGISToolboxAlgorithm):
         }
 
     def generate_raster_resample_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, raster_source: str,
             rast_column: str, scale_value: float,
             resampling_algorithm: str, max_error: float) -> str:
         return f'''
@@ -84,7 +84,7 @@ class PostGISToolboxRasterResample(PostGISToolboxAlgorithm):
                     ST_Rescale("{rast_column}", {scale_value},
                         '{resampling_algorithm}', {max_error})
                         AS "{rast_column}"
-                FROM {qualified_name(schema, table)}
+                FROM {raster_source} AS source_tiles
             );
         '''
 

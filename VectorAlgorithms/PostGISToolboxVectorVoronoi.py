@@ -3,7 +3,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterNumber, QgsProcessing
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier
+    quote_identifier
 from ..utils import tr
 
 
@@ -67,17 +67,15 @@ class PostGISToolboxVectorVoronoi(PostGISToolboxAlgorithm):
         points = f'ST_Collect({quote_identifier(geom_column)})'
         extent = f'ST_Expand({points}, {buffer_size})' \
             if buffer_size > 0 else 'NULL::geometry'
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT row_number() OVER () AS "id",
-                    cells.geom::geometry(POLYGON, {srid}) AS "geom"
-                FROM (
-                    SELECT (ST_Dump(ST_VoronoiPolygons({points}, {tolerance},
-                        {extent}))).geom AS geom
-                    FROM {source} AS source_table
-                ) AS cells
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT row_number() OVER () AS "id",
+                cells.geom::geometry(POLYGON, {srid}) AS "geom"
+            FROM (
+                SELECT (ST_Dump(ST_VoronoiPolygons({points}, {tolerance},
+                    {extent}))).geom AS geom
+                FROM {source} AS source_table
+            ) AS cells
+        ''')
 
     def name(self):
         return 'vector_voronoi'

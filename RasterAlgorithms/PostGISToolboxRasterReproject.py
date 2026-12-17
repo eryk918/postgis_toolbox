@@ -27,7 +27,7 @@ class PostGISToolboxRasterReproject(PostGISToolboxAlgorithm):
         connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
-        schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source, rast_column = self.input_source(raster_layer)
         output_crs = self.parameterAsCrs(parameters, self.OUTPUTCRS, context)
         if not output_crs.isValid() or not output_crs.postgisSrid():
             raise QgsProcessingException(
@@ -41,7 +41,7 @@ class PostGISToolboxRasterReproject(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_raster_reproject_query(
-            out_schema, out_table, schema, table, rast_column,
+            out_schema, out_table, raster_source, rast_column,
             output_crs.postgisSrid()), feedback)
         feedback.setProgress(70)
         self.finish_raster_table(connection, out_schema, out_table, overviews,
@@ -60,13 +60,13 @@ class PostGISToolboxRasterReproject(PostGISToolboxAlgorithm):
         }
 
     def generate_raster_reproject_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, raster_source: str,
             rast_column: str, srid: int) -> str:
         return f'''
             CREATE TABLE {qualified_name(out_schema, out_table)} AS (
                 SELECT "rid",
                     ST_Transform("{rast_column}", {srid}) AS "{rast_column}"
-                FROM {qualified_name(schema, table)}
+                FROM {raster_source} AS source_tiles
             );
         '''
 

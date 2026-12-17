@@ -3,7 +3,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterField
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier
+    quote_identifier
 from ..utils import tr
 
 
@@ -63,19 +63,15 @@ class PostGISToolboxVectorDissolve(PostGISToolboxAlgorithm):
         '''
         if group_column:
             group = quote_identifier(group_column)
-            return f'''
-                CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                    SELECT {group}, {geometry}
-                    FROM {source} AS source_table
-                    GROUP BY {group}
-                );
-            '''
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT 1 AS "id", {geometry}
+            return self.output_statement(out_schema, out_table, f'''
+                SELECT {group}, {geometry}
                 FROM {source} AS source_table
-            );
-        '''
+                GROUP BY {group}
+            ''')
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT 1 AS "id", {geometry}
+            FROM {source} AS source_table
+        ''')
 
     def name(self):
         return 'vector_dissolve'

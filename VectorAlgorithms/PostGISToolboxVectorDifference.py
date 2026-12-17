@@ -5,7 +5,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterField, QgsProcessingParameterBoolean
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 
@@ -82,19 +82,17 @@ class PostGISToolboxVectorDifference(PostGISToolboxAlgorithm):
         difference = f'ST_Difference({input_geom}, {diff_geom})'
         if not single:
             difference = f'ST_Multi({difference})'
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                WITH union_geom AS (
-                    SELECT ST_Union({quote_identifier(diff_geom_column)})
-                        AS "geom"
-                    FROM {diff_source} AS diff_table
-                )
-                SELECT {select_columns('g1', columns)}
-                    ({difference})::geometry({out_geom_type}, {srid})
-                        AS "geom"
-                FROM {source} AS g1, union_geom AS g2
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            WITH union_geom AS (
+                SELECT ST_Union({quote_identifier(diff_geom_column)})
+                    AS "geom"
+                FROM {diff_source} AS diff_table
+            )
+            SELECT {select_columns('g1', columns)}
+                ({difference})::geometry({out_geom_type}, {srid})
+                    AS "geom"
+            FROM {source} AS g1, union_geom AS g2
+        ''')
 
     def name(self):
         return 'vector_difference'

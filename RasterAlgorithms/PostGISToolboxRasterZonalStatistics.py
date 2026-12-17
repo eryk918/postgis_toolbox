@@ -6,7 +6,7 @@ from qgis.core import QgsProcessingParameterRasterLayer, \
     QgsProcessingParameterField, QgsProcessing
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 STATISTICS = ['count', 'sum', 'mean', 'stddev', 'min', 'max']
@@ -39,7 +39,7 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
             parameters, self.INPUT, context, connection, raster=True)
         zone_layer = self.get_postgis_layer(
             parameters, self.ZONES, context, connection)
-        schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source, rast_column = self.input_source(raster_layer)
         zone_source, geom_column = self.input_source(
             zone_layer, False)
         band = self.parameterAsInt(parameters, self.BAND, context)
@@ -52,7 +52,7 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_zonal_query(
-            out_schema, out_table, schema, table, rast_column, band,
+            out_schema, out_table, raster_source, rast_column, band,
             zone_source, geom_column, columns,
             zone_layer.crs().postgisSrid(),
             raster_layer.crs().postgisSrid()), feedback)
@@ -72,7 +72,7 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
         }
 
     def generate_zonal_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, raster_source: str,
             rast_column: str, band: int, zone_source: str,
             geom_column: str, columns: List[str], zone_srid: int,
             raster_srid: int) -> str:
@@ -82,33 +82,31 @@ class PostGISToolboxRasterZonalStatistics(PostGISToolboxAlgorithm):
         statistics = ', '.join(
             f'(stats.summary).{name} AS {quote_identifier(f"_{name}")}'
             for name in STATISTICS)
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                WITH zones AS (
-                    SELECT row_number() OVER () AS zone_id,
-                        {select_columns('zone_table', columns)}
-                        zone_table.{quote_identifier(geom_column)} AS geom
-                    FROM {zone_source}
-                        AS zone_table
-                ),
-                stats AS (
-                    SELECT zones.zone_id,
-                        ST_SummaryStatsAgg(
-                            ST_Clip(tiles.{quote_identifier(rast_column)},
-                                {band}, {zone_geometry}, TRUE),
-                            1, TRUE) AS summary
-                    FROM zones
-                    JOIN {qualified_name(schema, table)} AS tiles
-                        ON ST_Intersects(tiles.{quote_identifier(rast_column)},
-                            {zone_geometry})
-                    GROUP BY zones.zone_id
-                )
-                SELECT {select_columns('zones', columns)}
-                    {statistics}, zones.geom AS "geom"
+        return self.output_statement(out_schema, out_table, f'''
+            WITH zones AS (
+                SELECT row_number() OVER () AS zone_id,
+                    {select_columns('zone_table', columns)}
+                    zone_table.{quote_identifier(geom_column)} AS geom
+                FROM {zone_source}
+                    AS zone_table
+            ),
+            stats AS (
+                SELECT zones.zone_id,
+                    ST_SummaryStatsAgg(
+                        ST_Clip(tiles.{quote_identifier(rast_column)},
+                            {band}, {zone_geometry}, TRUE),
+                        1, TRUE) AS summary
                 FROM zones
-                LEFT JOIN stats ON stats.zone_id = zones.zone_id
-            );
-        '''
+                JOIN {raster_source} AS tiles
+                    ON ST_Intersects(tiles.{quote_identifier(rast_column)},
+                        {zone_geometry})
+                GROUP BY zones.zone_id
+            )
+            SELECT {select_columns('zones', columns)}
+                {statistics}, zones.geom AS "geom"
+            FROM zones
+            LEFT JOIN stats ON stats.zone_id = zones.zone_id
+        ''')
 
     def name(self):
         return 'raster_zonal_statistics'

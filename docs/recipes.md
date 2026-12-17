@@ -82,12 +82,16 @@ Add primary key*.
 
 ## Turn an algorithm into a view
 
-1. Run the algorithm once.
-2. Copy the `SELECT` part of the statement from the **Log** tab.
-3. Paste it into the *Query editor*, **Create a view**.
+1. Open a vector algorithm, for example *Vector → Buffer*.
+2. **Save result as**: *View*.
+3. **Run**.
 
 The view recalculates every time it is read, so it follows changes in the
-source table.
+source table. *Materialized view* keeps the rows and is faster to draw.
+
+* With **Selected features only** the view holds the keys of the selected
+  features, so it stays on that selection.
+* Raster results are always tables.
 
 ## Same style for everyone
 

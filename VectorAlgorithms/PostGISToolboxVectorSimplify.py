@@ -6,7 +6,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterBoolean
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 
@@ -74,14 +74,12 @@ class PostGISToolboxVectorSimplify(PostGISToolboxAlgorithm):
             preserve: bool) -> str:
         function = 'ST_SimplifyPreserveTopology' if preserve \
             else 'ST_Simplify'
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {select_columns('input_table', columns)}
-                    {function}(input_table.{quote_identifier(geom_column)},
-                        {tolerance}) AS "geom"
-                FROM {source} AS input_table
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {select_columns('input_table', columns)}
+                {function}(input_table.{quote_identifier(geom_column)},
+                    {tolerance}) AS "geom"
+            FROM {source} AS input_table
+        ''')
 
     def name(self):
         return 'vector_simplify'

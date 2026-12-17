@@ -5,7 +5,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterField, QgsProcessingParameterNumber
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 
@@ -72,15 +72,13 @@ class PostGISToolboxVectorCluster(PostGISToolboxAlgorithm):
             geom_column: str, columns: List[str], distance: float,
             min_points: int) -> str:
         geometry = f'input_table.{quote_identifier(geom_column)}'
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {select_columns('input_table', columns)}
-                    ST_ClusterDBSCAN({geometry}, {distance}, {min_points})
-                        OVER () AS "cluster_id",
-                    {geometry} AS "geom"
-                FROM {source} AS input_table
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {select_columns('input_table', columns)}
+                ST_ClusterDBSCAN({geometry}, {distance}, {min_points})
+                    OVER () AS "cluster_id",
+                {geometry} AS "geom"
+            FROM {source} AS input_table
+        ''')
 
     def name(self):
         return 'vector_cluster'

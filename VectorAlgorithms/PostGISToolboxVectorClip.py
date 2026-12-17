@@ -6,7 +6,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterEnum
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 
@@ -95,22 +95,20 @@ class PostGISToolboxVectorClip(PostGISToolboxAlgorithm):
                     OR ST_Contains({clip_geom}, {input_geom})'''
         geometry = '(ST_Dump(clipped."geom")).geom' if single \
             else 'ST_Multi(clipped."geom")'
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {select_columns('g1', columns)}
-                    ({geometry})::geometry({out_geom_type}, {srid})
-                        AS "geom"
-                FROM {source} AS g1
-                JOIN {clip_source} AS g2
-                    ON {condition}
-                CROSS JOIN LATERAL (
-                    SELECT ST_CollectionExtract(
-                        ST_Intersection({input_geom}, {clip_geom}),
-                        {collection_type}) AS "geom"
-                ) AS clipped
-                WHERE NOT ST_IsEmpty(clipped."geom")
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {select_columns('g1', columns)}
+                ({geometry})::geometry({out_geom_type}, {srid})
+                    AS "geom"
+            FROM {source} AS g1
+            JOIN {clip_source} AS g2
+                ON {condition}
+            CROSS JOIN LATERAL (
+                SELECT ST_CollectionExtract(
+                    ST_Intersection({input_geom}, {clip_geom}),
+                    {collection_type}) AS "geom"
+            ) AS clipped
+            WHERE NOT ST_IsEmpty(clipped."geom")
+        ''')
 
     def name(self):
         return 'vector_clip'

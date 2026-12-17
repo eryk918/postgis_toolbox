@@ -3,7 +3,7 @@ from qgis.core import QgsProcessingParameterRasterLayer, \
     QgsProcessingParameterBand, QgsProcessingParameterBoolean
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier
+    quote_identifier
 from ..utils import tr
 
 
@@ -26,7 +26,7 @@ class PostGISToolboxRasterVectorize(PostGISToolboxAlgorithm):
         connection = self.get_connection()
         raster_layer = self.get_postgis_layer(
             parameters, self.INPUT, context, connection, raster=True)
-        schema, table, rast_column = self.layer_table(raster_layer)
+        raster_source, rast_column = self.input_source(raster_layer)
         band = self.parameterAsInt(parameters, self.BAND, context)
         exclude_nodata = self.parameterAsBool(
             parameters, self.EXCLUDE_NODATA, context)
@@ -37,7 +37,7 @@ class PostGISToolboxRasterVectorize(PostGISToolboxAlgorithm):
         if feedback.isCanceled():
             return {}
         self.execute_sql(connection, self.generate_vectorize_query(
-            out_schema, out_table, schema, table, rast_column, band,
+            out_schema, out_table, raster_source, rast_column, band,
             exclude_nodata, raster_layer.crs().postgisSrid()), feedback)
         feedback.setProgress(80)
         self.create_geometry_index(connection, out_schema, out_table, feedback)
@@ -55,22 +55,20 @@ class PostGISToolboxRasterVectorize(PostGISToolboxAlgorithm):
         }
 
     def generate_vectorize_query(
-            self, out_schema: str, out_table: str, schema: str, table: str,
+            self, out_schema: str, out_table: str, raster_source: str,
             rast_column: str, band: int, exclude_nodata: bool,
             srid: int) -> str:
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT row_number() OVER () AS "id",
-                    (dumped).val AS "value",
-                    (dumped).geom::geometry(POLYGON, {srid}) AS "geom"
-                FROM (
-                    SELECT ST_DumpAsPolygons({quote_identifier(rast_column)},
-                        {band}, {'TRUE' if exclude_nodata else 'FALSE'})
-                        AS dumped
-                    FROM {qualified_name(schema, table)}
-                ) AS tiles
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT row_number() OVER () AS "id",
+                (dumped).val AS "value",
+                (dumped).geom::geometry(POLYGON, {srid}) AS "geom"
+            FROM (
+                SELECT ST_DumpAsPolygons({quote_identifier(rast_column)},
+                    {band}, {'TRUE' if exclude_nodata else 'FALSE'})
+                    AS dumped
+                FROM {raster_source} AS source_tiles
+            ) AS tiles
+        ''')
 
     def name(self):
         return 'raster_vectorize'

@@ -5,7 +5,7 @@ from qgis.core import QgsProcessingParameterVectorLayer, \
     QgsProcessingParameterField, QgsProcessingParameterBoolean
 
 from ..postgis_toolbox_algorithm import PostGISToolboxAlgorithm, \
-    qualified_name, quote_identifier, select_columns
+    quote_identifier, select_columns
 from ..utils import tr
 
 
@@ -87,15 +87,13 @@ class PostGISToolboxVectorIntersects(PostGISToolboxAlgorithm):
         mask_geom = f'mask_table.{quote_identifier(mask_geom_column)}'
         if transform_srid:
             mask_geom = f'ST_Transform({mask_geom}, {transform_srid})'
-        return f'''
-            CREATE TABLE {qualified_name(out_schema, out_table)} AS (
-                SELECT {select_columns('input_table', columns)}
-                    ST_Intersection({input_geom}, {mask_geom}) AS "geom"
-                FROM {source} AS input_table
-                JOIN {mask_source} AS mask_table
-                ON ST_Intersects({input_geom}, {mask_geom})
-            );
-        '''
+        return self.output_statement(out_schema, out_table, f'''
+            SELECT {select_columns('input_table', columns)}
+                ST_Intersection({input_geom}, {mask_geom}) AS "geom"
+            FROM {source} AS input_table
+            JOIN {mask_source} AS mask_table
+            ON ST_Intersects({input_geom}, {mask_geom})
+        ''')
 
     def name(self):
         return 'vector_intersect'

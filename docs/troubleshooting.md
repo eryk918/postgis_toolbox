@@ -99,8 +99,8 @@ the active database.
 **"Layer ... has no primary key, so its selection cannot be used."**
 *Table registry → Tools → Add primary key*, then reload the layer.
 
-**"Table ... already exists."**
-Tick **Overwrite table if exists** or change the name.
+**"Table or view ... already exists."**
+Tick **Overwrite table or view if exists** or change the name.
 
 **The buffer is huge or tiny.**
 The size is in layer units. In a geographic system that is degrees.
