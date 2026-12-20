@@ -39,5 +39,7 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       POSTGIS_TOOLBOX_TEST_URI: "dbname='toolbox_test' host=postgis port=5432 user='postgres' password='postgres'"
     steps:
+      - name: Install git
+        run: command -v git || (apt-get update && apt-get install -y git)
       - uses: actions/checkout@v4
       - run: python3 -m unittest discover -s tests -v
