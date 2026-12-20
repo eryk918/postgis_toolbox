@@ -337,7 +337,9 @@ class RegistryToolTest(support.DatabaseTestCase):
             saveStyleToDatabase=lambda *values: 'not saved')
         with support.Messages() as messages, mock.patch.object(
                 self.module.QInputDialog, 'getText',
-                return_value=('style', True)):
+                return_value=('style', True)), mock.patch.object(
+                self.module, 'QgsMapLayer',
+                SimpleNamespace(SaveStyleResults=object)):
             registry.styles_dialog = SimpleNamespace(
                 selected_layer=lambda: failing)
             with mock.patch.object(

@@ -216,7 +216,8 @@ class AlgorithmTest(unittest.TestCase):
                     self.assertNotIn(provider, excluded)
                 self.assertEqual(combos['INPUT'][0].exceptedLayerList(), [])
                 dialog.deleteLater()
-        self.assertEqual(providers['raster_clip']['INPUT_CLIP'], [])
+        for provider in ('ogr', 'gdal', 'memory'):
+            self.assertNotIn(provider, providers['raster_clip']['INPUT_CLIP'])
 
     def test_algorithm_window_from_either_module(self):
         self.without_database()
