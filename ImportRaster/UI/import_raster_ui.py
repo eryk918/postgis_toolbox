@@ -81,7 +81,10 @@ class ImportRaster_UI(QDialog, FORM_CLASS):
             'import_raster/tile_height',
             self.raster_tile_height_spinbox.value())))
         levels = read_setting('import_raster/overview_levels', None)
+        if isinstance(levels, str):
+            levels = [levels]
         if levels:
+            self.overview_combobox.deselectAllOptions()
             self.overview_combobox.setCheckedItems(
                 [level for level in levels if level in OVERVIEW_LEVELS])
         self.sync_tile_preset()

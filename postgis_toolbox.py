@@ -41,7 +41,7 @@ class PostGISToolboxPlugin(object):
         self.plugin_dir = plugin_dir
         self.canvas = iface.mapCanvas()
         self._install_translator()
-        self.menu = tr(f'&{plugin_name}')
+        self.menu = tr('&PostGIS Toolbox')
         self.toolbar = self.iface.addToolBar(plugin_name)
         self.toolbar.setObjectName(plugin_name)
         self.db_manager_plugin = None

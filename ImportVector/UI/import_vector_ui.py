@@ -111,8 +111,14 @@ class ImportVector_UI(QDialog, FORM_CLASS):
         if filepath and filepath != '.' and os.path.exists(filepath):
             filename, ext = os.path.splitext(os.path.basename(filepath))
             filenames = []
-            if ext.lower() not in simple_vector_extensions:
+            if ext.lower().lstrip('.') not in simple_vector_extensions:
                 layers = self.get_layers_from_container(filepath)
+                if not layers:
+                    self.bar.pushWarning(
+                        plugin_name,
+                        tr('The selected file is not a vector format '
+                           'file.'))
+                    return
                 for filename, filepath in layers.items():
                     tmp_layer = QgsVectorLayer(filepath, filename, "ogr")
                     if not tmp_layer.isValid():
@@ -139,8 +145,14 @@ class ImportVector_UI(QDialog, FORM_CLASS):
             self.vector_layer_cbbx.setCheckedItems(filenames)
 
     def get_layers_from_container(self, input_file: str) -> Dict[str, str]:
+        try:
+            dataset = ogr.Open(input_file)
+        except RuntimeError:
+            dataset = None
+        if dataset is None:
+            return {}
         return {layer.GetName(): f'{input_file}|layername={layer.GetName()}'
-                for layer in ogr.Open(input_file)}
+                for layer in dataset}
 
     def input_files(self) -> Optional[Tuple[List[str], List[bool]]]:
         paths = []

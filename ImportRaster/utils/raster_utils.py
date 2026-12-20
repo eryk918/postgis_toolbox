@@ -34,7 +34,10 @@ def ensure_gdal_drivers(
 
 
 def open_raster_dataset(raster_path: str) -> Optional[gdal.Dataset]:
-    dataset = gdal.Open(raster_path, gdal.GA_ReadOnly)
+    try:
+        dataset = gdal.Open(raster_path, gdal.GA_ReadOnly)
+    except RuntimeError:
+        dataset = None
     if dataset is None:
         log(f'GDAL cannot open raster: {raster_path}',
             Qgis.MessageLevel.Critical)
@@ -70,12 +73,15 @@ def iter_raster_tiles(raster_path: str, tile_width: int,
     for y_offset in range(0, y_size, tile_height):
         for x_offset in range(0, x_size, tile_width):
             mem_path = f'/vsimem/{uuid4().hex}.tif'
-            tile_dataset = gdal.Translate(
-                mem_path, dataset, format='GTiff',
-                creationOptions=tile_creation_options if compress else [],
-                srcWin=[x_offset, y_offset,
-                        min(tile_width, x_size - x_offset),
-                        min(tile_height, y_size - y_offset)])
+            try:
+                tile_dataset = gdal.Translate(
+                    mem_path, dataset, format='GTiff',
+                    creationOptions=tile_creation_options if compress else [],
+                    srcWin=[x_offset, y_offset,
+                            min(tile_width, x_size - x_offset),
+                            min(tile_height, y_size - y_offset)])
+            except RuntimeError:
+                tile_dataset = None
             if tile_dataset is None:
                 log(f'GDAL cannot cut tile at {x_offset}, {y_offset} '
                     f'from {raster_path}', Qgis.MessageLevel.Critical)

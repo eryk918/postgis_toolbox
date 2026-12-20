@@ -151,8 +151,12 @@ def has_spatial_index(connection: QgsAbstractDatabaseProviderConnection,
         JOIN pg_class ic ON ic.oid = i.indexrelid
         JOIN pg_am am ON am.oid = ic.relam
         WHERE i.indrelid = {regclass(info)} AND am.amname = 'gist'
-            AND pg_get_indexdef(i.indexrelid) LIKE
-                {quote_literal(f'%{quote_identifier(column)}%')};
+            AND EXISTS (
+                SELECT 1 FROM generate_series(1, i.indnatts) AS position
+                WHERE pg_get_indexdef(i.indexrelid, position, true) IN (
+                    quote_ident({quote_literal(column)}),
+                    'st_convexhull(' || quote_ident({quote_literal(column)})
+                    || ')'));
     ''')
     return bool(rows)
 

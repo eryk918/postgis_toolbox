@@ -245,7 +245,7 @@ def kind_key(info: TableInfo) -> str:
 def pixel_types_label(info: TableInfo) -> str:
     if isinstance(info.pixel_types, (list, tuple)):
         return ', '.join(str(value) for value in info.pixel_types)
-    return str(info.pixel_types or '')
+    return ', '.join(str(info.pixel_types or '').strip('{}').split(','))
 
 
 def srid_unit(connection: QgsAbstractDatabaseProviderConnection,

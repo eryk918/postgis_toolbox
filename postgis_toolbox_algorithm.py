@@ -51,6 +51,7 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
     OVERWRITE = 'OVERWRITE'
     LOAD_TO_PROJECT = 'LOAD_TO_PROJECT'
     HELP_PAGE = 'reference'
+    HELP_URL = ''
     TABLE_OUTPUT = True
     ANY_LAYER_PARAMETERS = ()
     selection_filters = {}
@@ -90,7 +91,7 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
             paragraph for paragraph in paragraphs if paragraph)
 
     def helpUrl(self):
-        return POSTGIS_DOCS_URL.format(self.HELP_PAGE)
+        return self.HELP_URL or POSTGIS_DOCS_URL.format(self.HELP_PAGE)
 
     def icon(self):
         return QIcon(self.svgIconPath())
@@ -357,7 +358,8 @@ class PostGISToolboxAlgorithm(QgsProcessingAlgorithm):
     def free_column_name(self, select: str) -> str:
         try:
             columns = self.output_connection.execSql(
-                f'SELECT * FROM ({select}) AS result LIMIT 0;').columns()
+                f'SELECT result.* FROM (SELECT 1) AS one_row '
+                f'LEFT JOIN ({select}) AS result ON FALSE;').columns()
         except QgsProviderConnectionException as error:
             raise QgsProcessingException(f'{error}\n{select}')
         name, position = 'row_id', 1

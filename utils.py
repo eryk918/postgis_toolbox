@@ -18,6 +18,7 @@ from qgis.PyQt.QtWidgets import QComboBox, QProgressBar, QTreeWidgetItem, \
 from qgis.PyQt.QtWidgets import QProgressDialog, QPushButton, QMessageBox, \
     QApplication, QLabel
 from qgis.core import QgsMessageLog, Qgis, QgsDataSourceUri, QgsWkbTypes, \
+    NULL, \
     QgsProviderRegistry, QgsProviderMetadata, QgsProviderConnectionException, \
     QgsAbstractDatabaseProviderConnection, QgsCredentials
 from qgis.core import QgsProject, QgsVectorLayer, \
@@ -469,7 +470,8 @@ def make_query(connection: QgsAbstractDatabaseProviderConnection,
         log(f'{error}\n{query}', Qgis.MessageLevel.Critical)
         return None
     record_sql(query, started)
-    return result
+    return [[None if value == NULL else value for value in row]
+            for row in result]
 
 
 def read_setting(key: str, default: Any = None) -> Any:

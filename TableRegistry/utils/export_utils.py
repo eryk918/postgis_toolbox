@@ -80,10 +80,16 @@ def export_raster(
             nuller.setNoData(band, dialog.noData())
         pipe.insert(1, nuller)
     else:
-        pipe = QgsRasterPipe(layer.pipe())
+        pipe = QgsRasterPipe()
+        pipe.set(provider.clone())
+        for interface in (layer.renderer(), layer.brightnessFilter(),
+                          layer.hueSaturationFilter(),
+                          layer.resampleFilter()):
+            if interface is not None:
+                pipe.set(interface.clone())
     if dialog.outputCrs() != layer.crs():
         if pipe.projector() is None:
-            pipe.insert(2, QgsRasterProjector())
+            pipe.insert(pipe.size(), QgsRasterProjector())
         pipe.projector().setCrs(layer.crs(), dialog.outputCrs(), context)
     error = writer.writeRaster(
         pipe, dialog.nColumns(), dialog.nRows(), dialog.outputRectangle(),

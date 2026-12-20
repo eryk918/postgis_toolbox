@@ -2,7 +2,6 @@
 name=PostGIS Toolbox
 qgisMinimumVersion=3.34.9
 qgisMaximumVersion=4.99
-supportsQt6=True
 description=PostGIS from inside QGIS: manage databases, browse and fix tables, write SQL, run PostGIS tools from Processing
 version=2.1
 author=Eryk Chełchowski

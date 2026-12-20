@@ -14,6 +14,7 @@ NUMERIC_TYPES = INTEGER_TYPES | {'numeric', 'float4', 'float8'}
 
 
 class PostGISToolboxVectorMerge(PostGISToolboxAlgorithm):
+    HELP_URL = 'https://www.postgresql.org/docs/current/queries-union.html'
     INPUT = 'INPUT'
     SINGLE = 'SINGLE'
 
