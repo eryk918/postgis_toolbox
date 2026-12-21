@@ -89,6 +89,29 @@ class UtilsTest(unittest.TestCase):
         self.utils.clear_sql_log()
         self.assertEqual(self.utils.sql_log, [])
 
+    def test_passwords_are_hidden(self):
+        hide = self.utils.hide_passwords
+        self.assertEqual(
+            hide("CREATE ROLE a WITH LOGIN PASSWORD 'se''cret';"),
+            "CREATE ROLE a WITH LOGIN PASSWORD '***';")
+        self.assertEqual(
+            hide("alter role a password  'x' valid until 'infinity'"),
+            "alter role a password  '***' valid until 'infinity'")
+        self.assertEqual(hide('SELECT 1'), 'SELECT 1')
+        connection = mock.Mock()
+        connection.executeSql.side_effect = QgsProviderConnectionException(
+            "syntax error near PASSWORD 'secret'")
+        self.utils.clear_sql_log()
+        with mock.patch.object(self.utils, 'log') as logged:
+            self.assertIsNone(self.utils.make_query(
+                connection, "ALTER ROLE a PASSWORD 'secret';"))
+        entry = self.utils.sql_log[-1]
+        self.assertEqual(entry['sql'], "ALTER ROLE a PASSWORD '***';")
+        self.assertTrue(entry['error'])
+        self.assertNotIn('secret', entry['error'])
+        self.assertNotIn('secret', logged.call_args.args[0])
+        self.utils.clear_sql_log()
+
     def test_make_query_without_connection(self):
         self.assertIsNone(self.utils.make_query(None, 'SELECT 1'))
         self.assertFalse(self.utils.check_connection(None))
@@ -320,6 +343,15 @@ class UtilsTest(unittest.TestCase):
             self.assertEqual(self.utils.database_name(connection), 'data')
         with mock.patch.object(self.utils, 'make_query', return_value=None):
             self.assertEqual(self.utils.server_port(connection), '')
+
+    def test_password_required_with_unreadable_server_message(self):
+        error = UnicodeDecodeError('utf-8', b'\xb3', 0, 1, 'invalid start')
+        fake = SimpleNamespace(
+            Error=RuntimeError, connect=mock.Mock(side_effect=error))
+        with mock.patch.object(self.utils, 'psycopg2', fake):
+            self.assertTrue(
+                self.utils.password_required("service='toolbox_service'"))
+        fake.connect.assert_called_once()
 
     def test_missing_psycopg2(self):
         with mock.patch.dict(sys.modules, {'psycopg2': None}):

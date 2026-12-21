@@ -46,7 +46,8 @@ work: [Troubleshooting](troubleshooting.md).
 1. [Quick start](quick-start.md): connect, import a layer, run the first
    algorithm
 2. [Manage databases](database-manager.md): servers, databases and
-   schemas, sessions and activity charts, extensions
+   schemas, sessions and activity charts, query statistics, server
+   settings, roles, extensions
 3. [Importing vectors and rasters](import.md): layers and files, options,
    what lands in the database
 4. [Table registry](table-registry.md): browse, load, export, maintain,

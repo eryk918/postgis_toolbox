@@ -7,10 +7,14 @@ from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtWidgets import QDialog, QHeaderView, QTableWidgetItem, \
     QWidget
 
-from ...utils import repair_dialog, tr
+from ..db_utils.stats_utils import Setting
+from ...utils import repair_dialog, tr, Qt
 
 FORM_CLASS, _ = uic.loadUiType(os.path.join(
     os.path.dirname(__file__), 'extensions_dialog.ui'))
+
+CHANGED_ROLE = Qt.ItemDataRole.UserRole
+SETTINGS_WIDTHS = {1: 140, 2: 110, 3: 120, 4: 150}
 
 
 class ExtensionsDialog(QDialog, FORM_CLASS):
@@ -38,7 +42,64 @@ class ExtensionsDialog(QDialog, FORM_CLASS):
             lambda: self.remove_requested.emit(self.selected_name()))
         self.extensions_table.itemSelectionChanged.connect(
             self.selection_changed)
+        self.settings_filter.setShowSearchIcon(True)
+        self.settings_filter.setPlaceholderText(tr('Filter settings'))
+        header = self.settings_table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header.setSectionResizeMode(
+            0, QHeaderView.ResizeMode.ResizeToContents)
+        for column, width in SETTINGS_WIDTHS.items():
+            header.resizeSection(column, width)
+        header.setStretchLastSection(True)
+        self.settings_filter.valueChanged.connect(self.apply_settings_filter)
+        self.changed_chkbox.toggled.connect(self.apply_settings_filter)
+        self.tabs.currentChanged.connect(self.tab_changed)
         self.selection_changed()
+
+    def tab_changed(self, *args) -> None:
+        extensions = self.tabs.currentWidget() is self.extensions_tab
+        for button in (self.install_btn, self.update_btn, self.remove_btn):
+            button.setVisible(extensions)
+
+    def fill_settings(self, settings: List[Setting]) -> None:
+        table = self.settings_table
+        table.setSortingEnabled(False)
+        table.setRowCount(0)
+        table.setRowCount(len(settings))
+        for row, setting in enumerate(settings):
+            value = setting.value
+            if setting.pending_restart:
+                value = tr('{0} (restart pending)').format(value)
+            values = [setting.name, value, setting.default, setting.source,
+                      setting.category, setting.description]
+            for column, text in enumerate(values):
+                item = QTableWidgetItem(text)
+                item.setToolTip(text)
+                if setting.changed:
+                    font = item.font()
+                    font.setBold(True)
+                    item.setFont(font)
+                table.setItem(row, column, item)
+            table.item(row, 0).setData(CHANGED_ROLE, setting.changed)
+        table.setSortingEnabled(True)
+        self.apply_settings_filter()
+
+    def apply_settings_filter(self, *args) -> None:
+        pattern = (self.settings_filter.value() or '').strip().lower()
+        changed_only = self.changed_chkbox.isChecked()
+        table = self.settings_table
+        shown = 0
+        for row in range(table.rowCount()):
+            texts = ' '.join(
+                table.item(row, column).text().lower()
+                for column in range(table.columnCount()))
+            visible = (not pattern or pattern in texts) and (
+                not changed_only
+                or bool(table.item(row, 0).data(CHANGED_ROLE)))
+            shown += visible
+            table.setRowHidden(row, not visible)
+        self.settings_summary_label.setText(
+            tr('Shown: {0} of {1}').format(shown, table.rowCount()))
 
     def fill(self, extensions: List[Tuple[str, str, str, str]]) -> None:
         selected = self.selected_name()

@@ -1,8 +1,9 @@
 # Manage databases
 
 Choose the server and the database the plugin works on. Also: create,
-rename and drop databases and schemas, watch sessions, install
-extensions.
+rename and drop databases and schemas, watch sessions, find slow
+queries, read server settings, manage roles,
+install extensions.
 
 [Back to the guide](README.md)
 
@@ -86,7 +87,7 @@ The buttons under the tree act on what is selected.
 * Needed rights: `CREATEDB` to create a database, ownership to rename or
   drop.
 
-## Tools → Sessions
+## Tools → Sessions and statistics
 
 Who is connected to the server and what they run. Uses the server
 connected in the manager, or the server of the active database.
@@ -147,7 +148,120 @@ window was opened.
 * Many blocks from disk: the data does not fit in memory. Temporary
   files: sorts or joins that did not fit in `work_mem`.
 
-## Tools → Extensions
+## Tools → Sessions → Query statistics
+
+The third tab of the sessions window: which queries cost the server
+the most. Reads `pg_stat_statements` in the database selected in the
+tree, or the active one; its name is under the table.
+
+![Query statistics](img/statements.png)
+
+One row per kind of query (constants are replaced with `$1`), the 200
+with the longest total time.
+
+| Column | Meaning |
+| --- | --- |
+| Query | start of the query; the full text is below the table |
+| Calls | how many times it ran |
+| Total time | time spent in all calls together |
+| Mean time, Max time | per call |
+| Rows | rows returned or changed, in all calls |
+| Cache hits | share of blocks found in memory instead of read from disk |
+| Temporary blocks | blocks written to temporary files, a sign of a small `work_mem` |
+| Database, User | where and who |
+
+| Control | Effect |
+| --- | --- |
+| filter box | searches the query text, database and user |
+| This database only | off: queries of every database of the server |
+| Refresh | reads the statistics again; they do not refresh on their own |
+| Reset statistics | clears them for the whole server, after a confirmation |
+
+* Click a column header to sort: by **Total time** for the heaviest
+  queries, by **Mean time** for the slow ones.
+* The tab stays empty until the server collects the statistics: add
+  `pg_stat_statements` to `shared_preload_libraries` in
+  `postgresql.conf`, restart the server, then install the extension in
+  **Extensions and settings**. The tab says which of the two is missing.
+* Without the `pg_read_all_stats` role you see the text of your own
+  queries only.
+
+## Tools → Roles
+
+Users and groups of the server; in PostgreSQL both are roles. Uses the
+server connected in the manager, or the server of the active database.
+
+![Roles](img/roles.png)
+
+One row per role, without the built-in `pg_*` ones. The role of your
+connection is in bold.
+
+| Column | Meaning |
+| --- | --- |
+| Name | name of the role |
+| Login | the role can log in, so it is a user and not only a group |
+| Superuser, Create databases, Create roles | rights on the whole server |
+| Connection limit | sessions allowed at once; empty means no limit |
+| Password valid until | when the password stops working; empty means never |
+| Member of | groups the role belongs to |
+| Comment | description stored on the server |
+
+| Control | Effect |
+| --- | --- |
+| filter box | searches names, groups and comments |
+| Login roles only | hides roles that cannot log in |
+| Add | new role: name, password, attributes, groups |
+| Edit | the same dialog for the selected role; double click works too |
+| Remove | removes the role, after a confirmation |
+| Privileges | what the selected role can access, see below |
+
+* A group is a role without **Can log in**. Check it under **Member of**
+  in another role and that role gets its privileges.
+* Editing: an empty password keeps the current one. Clearing **Password
+  valid until** removes the expiry date.
+* Your own role cannot be renamed or removed. After changing its
+  password, update the password saved in the QGIS connection.
+* A role that owns objects or has privileges cannot be removed as it is.
+  The plugin lists the databases where it has them and asks for a new
+  owner: that role gets every object, the privileges are revoked and the
+  role is removed. This cannot be undone.
+* The password goes to the server already hashed (SCRAM-SHA-256) and the
+  **SQL log** shows `PASSWORD '***'`.
+* Needed rights: `CREATEROLE` or a superuser. Only a superuser can create
+  or change another superuser.
+* On failure the **SQL log** has the statement and the answer of the
+  server.
+
+### Privileges of a role
+
+**Privileges** answers "what can this role access": everything granted to
+the role in one database, and what it owns there.
+
+![Privileges of a role](img/role_privileges.png)
+
+| Column | Meaning |
+| --- | --- |
+| Type | database, schema, table, view, sequence or default privileges |
+| Schema, Object | where it is |
+| Granted to | the role itself, or the group it got the privilege through |
+| Privileges | `SELECT`, `USAGE` and so on; *owner* for objects of the role |
+
+| Control | Effect |
+| --- | --- |
+| Database | privileges are kept per database, pick the one to read |
+| filter box | searches all columns |
+| With privileges of its groups | adds what the role gets as a member of other roles |
+| Revoke | takes away everything granted on the selected rows, after a confirmation |
+
+* Default privileges are the ones future objects get (*New tables
+  of ...*): the role named there creates the objects.
+* Rows with *owner* cannot be revoked. Change the owner in the table
+  registry, or hand over everything when removing the role.
+* **Revoke** on a row granted to a group takes the privilege away from
+  the group, so from all its members.
+* Privileges granted to everybody (`PUBLIC`) are not listed.
+
+## Tools → Extensions and settings
 
 Extensions available on the server and installed in one database: the one
 selected in the tree, or the active one. Its name is at the top.
@@ -173,8 +287,31 @@ Installed ones come first. **Installed** is the version in this database,
 * After a PostGIS upgrade on the server: **Update** `postgis` and
   `postgis_raster` in every database that uses them.
 
+### Server settings
+
+The second tab of the same window: the configuration of the server,
+read-only, as this database sees it.
+
+![Server settings](img/server_settings.png)
+
+| Column | Meaning |
+| --- | --- |
+| Name | name of the setting |
+| Value | current value; *(restart pending)* when a change waits for a restart |
+| Default | value the server starts with when nothing sets it |
+| Source | where the value comes from: default, configuration file, database, session |
+| Category, Description | from the server |
+
+| Control | Effect |
+| --- | --- |
+| filter box | searches all columns |
+| Changed only | leaves the settings set by something other than the default, in bold |
+
+* Changing a setting is not possible here: edit `postgresql.conf` or use
+  `ALTER SYSTEM` in the query editor.
+
 ## Tools → Verify PostGIS
 
 Checks the active database and shows the PostGIS version. **Show
 Details...** lists the libraries it was built with (GEOS, PROJ, GDAL).
-No PostGIS: install it in *Extensions...*.
+No PostGIS: install it in *Extensions and settings...*.

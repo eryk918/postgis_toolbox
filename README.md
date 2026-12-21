@@ -26,6 +26,13 @@ screenshots, starting with a ten-minute quick start.
   "Activity" tab draws live charts for the server or one database:
   sessions, transactions, rows read and written, disk and cache blocks,
   temporary files, refreshed as often as you set.
+  Its "Query statistics" tab lists the heaviest and slowest queries
+  from pg_stat_statements. The extensions window also shows the server
+  settings and what was changed from the defaults.
+  "Roles" lists users and groups of the server: add, edit and remove
+  them, change passwords and group membership, hand over the objects of
+  a role before it goes. "Privileges" shows what a role can access in
+  a database, also through its groups, and revokes it.
 * **Import vector data** – project layers or files (Shapefile, GeoPackage,
   anything OGR reads) into a schema of your choice, with spatial index,
   lower-case column names, single-part geometries and overwrite options.

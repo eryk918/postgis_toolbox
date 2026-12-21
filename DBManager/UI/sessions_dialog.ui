@@ -240,6 +240,145 @@
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="statements_tab">
+      <attribute name="title">
+       <string>Query statistics</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="statements_layout">
+       <item>
+        <widget class="QLabel" name="statements_hint_label">
+          <property name="text">
+           <string notr="true"/>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="statements_filter_layout">
+         <item>
+          <widget class="QgsFilterLineEdit" name="statements_filter"/>
+         </item>
+         <item>
+          <widget class="QCheckBox" name="statements_database_chkbox">
+           <property name="text">
+            <string>This database only</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="statements_reset_btn">
+           <property name="toolTip">
+            <string>Clears the statistics collected by pg_stat_statements</string>
+           </property>
+           <property name="text">
+            <string>Reset statistics</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QSplitter" name="statements_splitter">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="childrenCollapsible">
+          <bool>false</bool>
+         </property>
+         <widget class="QTableWidget" name="statements_table">
+          <property name="editTriggers">
+           <set>QAbstractItemView::NoEditTriggers</set>
+          </property>
+          <property name="alternatingRowColors">
+           <bool>true</bool>
+          </property>
+          <property name="selectionMode">
+           <enum>QAbstractItemView::SingleSelection</enum>
+          </property>
+          <property name="selectionBehavior">
+           <enum>QAbstractItemView::SelectRows</enum>
+          </property>
+          <property name="sortingEnabled">
+           <bool>true</bool>
+          </property>
+          <attribute name="horizontalHeaderStretchLastSection">
+           <bool>true</bool>
+          </attribute>
+          <attribute name="verticalHeaderVisible">
+           <bool>false</bool>
+          </attribute>
+          <column>
+           <property name="text">
+            <string>Query</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Calls</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Total time</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Mean time</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Max time</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Rows</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Cache hits</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Temporary blocks</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Database</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>User</string>
+           </property>
+          </column>
+         </widget>
+         <widget class="QPlainTextEdit" name="statement_text">
+          <property name="readOnly">
+           <bool>true</bool>
+          </property>
+          <property name="placeholderText">
+           <string>Full text of the selected query</string>
+          </property>
+         </widget>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="statements_summary_label">
+          <property name="text">
+           <string notr="true"/>
+          </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
     </widget>
    </item>
    <item>
@@ -296,6 +435,11 @@
   </layout>
  </widget>
  <customwidgets>
+  <customwidget>
+   <class>QgsFilterLineEdit</class>
+   <extends>QLineEdit</extends>
+   <header>qgsfilterlineedit.h</header>
+  </customwidget>
   <customwidget>
    <class>ActivityChart</class>
    <extends>QWidget</extends>

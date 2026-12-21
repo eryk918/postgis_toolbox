@@ -2144,14 +2144,6 @@ Jego funkcje i typy znikną.</translation>
         <translation>Najpierw zaznacz bazę w drzewie albo ustaw aktywną bazę.</translation>
     </message>
     <message>
-        <source>Sessions...</source>
-        <translation>Sesje...</translation>
-    </message>
-    <message>
-        <source>Extensions...</source>
-        <translation>Rozszerzenia...</translation>
-    </message>
-    <message>
         <source>Verify PostGIS</source>
         <translation>Sprawdź PostGIS</translation>
     </message>
@@ -2254,6 +2246,198 @@ Jego funkcje i typy znikną.</translation>
     <message>
         <source>The result can also be saved as a view or a materialized view. A view is calculated again every time it is read. Both get a row number column used as the layer key.</source>
         <translation>Wynik można też zapisać jako widok lub widok zmaterializowany. Widok jest liczony od nowa przy każdym odczycie. Oba dostają kolumnę z numerem wiersza, która służy za klucz warstwy.</translation>
+    </message>
+    <message>
+        <source>Roles...</source>
+        <translation>Role...</translation>
+    </message>
+    <message>
+        <source>Filter roles</source>
+        <translation>Filtruj role</translation>
+    </message>
+    <message>
+        <source>Role</source>
+        <translation>Rola</translation>
+    </message>
+    <message>
+        <source>Enter the role name.</source>
+        <translation>Podaj nazwę roli.</translation>
+    </message>
+    <message>
+        <source>Role "{0}" already exists.</source>
+        <translation>Rola "{0}" już istnieje.</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nigdy</translation>
+    </message>
+    <message>
+        <source>Leave empty to keep the current password</source>
+        <translation>Zostaw puste, żeby nie zmieniać hasła</translation>
+    </message>
+    <message>
+        <source>The role this connection uses</source>
+        <translation>Rola, której używa to połączenie</translation>
+    </message>
+    <message>
+        <source>Reading the roles failed.</source>
+        <translation>Nie udało się odczytać ról.</translation>
+    </message>
+    <message>
+        <source>Adding the role failed. The SQL log has the details.</source>
+        <translation>Nie udało się dodać roli. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Changing the role failed. The SQL log has the details.</source>
+        <translation>Nie udało się zmienić roli. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Removing the role failed. The SQL log has the details.</source>
+        <translation>Nie udało się usunąć roli. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Reading the objects of the role failed.</source>
+        <translation>Nie udało się odczytać obiektów roli.</translation>
+    </message>
+    <message>
+        <source>Remove the role "{0}"?</source>
+        <translation>Usunąć rolę "{0}"?</translation>
+    </message>
+    <message>
+        <source>The password of the role this connection uses was changed. Update the password saved in the QGIS connection.</source>
+        <translation>Zmieniono hasło roli, której używa to połączenie. Zaktualizuj hasło zapisane w połączeniu QGIS.</translation>
+    </message>
+    <message>
+        <source>The role "{0}" owns objects or has privileges in: {1}.
+Before it can be removed its objects need a new owner.
+New owner:</source>
+        <translation>Rola "{0}" jest właścicielem obiektów lub ma uprawnienia w: {1}.
+Przed usunięciem jej obiekty muszą dostać nowego właściciela.
+Nowy właściciel:</translation>
+    </message>
+    <message>
+        <source>Give every object of "{0}" to "{1}", revoke its privileges and remove the role?
+This cannot be undone.</source>
+        <translation>Przekazać wszystkie obiekty roli "{0}" roli "{1}", odebrać jej uprawnienia i usunąć rolę?
+Tej operacji nie można cofnąć.</translation>
+    </message>
+    <message>
+        <source>Changing the owner failed in: {0}. The SQL log has the details.</source>
+        <translation>Nie udało się zmienić właściciela w: {0}. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>shared objects</source>
+        <translation>obiekty wspólne</translation>
+    </message>
+    <message>
+        <source>Filter objects</source>
+        <translation>Filtruj obiekty</translation>
+    </message>
+    <message>
+        <source>owner</source>
+        <translation>właściciel</translation>
+    </message>
+    <message>
+        <source>Shown: {0} of {1}</source>
+        <translation>Widoczne: {0} z {1}</translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation>Baza danych</translation>
+    </message>
+    <message>
+        <source>Schema</source>
+        <translation>Schemat</translation>
+    </message>
+    <message>
+        <source>Sequence</source>
+        <translation>Sekwencja</translation>
+    </message>
+    <message>
+        <source>Default privileges</source>
+        <translation>Uprawnienia domyślne</translation>
+    </message>
+    <message>
+        <source>New tables of {0}</source>
+        <translation>Nowe tabele roli {0}</translation>
+    </message>
+    <message>
+        <source>New sequences of {0}</source>
+        <translation>Nowe sekwencje roli {0}</translation>
+    </message>
+    <message>
+        <source>New functions of {0}</source>
+        <translation>Nowe funkcje roli {0}</translation>
+    </message>
+    <message>
+        <source>New types of {0}</source>
+        <translation>Nowe typy roli {0}</translation>
+    </message>
+    <message>
+        <source>New schemas of {0}</source>
+        <translation>Nowe schematy roli {0}</translation>
+    </message>
+    <message>
+        <source>Reading the privileges failed. The SQL log has the details.</source>
+        <translation>Nie udało się odczytać uprawnień. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Revoke the privileges on {0} selected objects?
+Revoking from a group takes them away from all its members.</source>
+        <translation>Odebrać uprawnienia do zaznaczonych obiektów ({0})?
+Odebranie ich grupie zabiera je wszystkim jej członkom.</translation>
+    </message>
+    <message>
+        <source>Revoking the privileges failed. The SQL log has the details.</source>
+        <translation>Nie udało się odebrać uprawnień. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Filter queries</source>
+        <translation>Filtruj zapytania</translation>
+    </message>
+    <message>
+        <source>Filter settings</source>
+        <translation>Filtruj ustawienia</translation>
+    </message>
+    <message>
+        <source>{0} (restart pending)</source>
+        <translation>{0} (czeka na restart)</translation>
+    </message>
+    <message>
+        <source>Reading the query statistics failed. The SQL log has the details.</source>
+        <translation>Nie udało się odczytać statystyk zapytań. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>Reading the server settings failed.</source>
+        <translation>Nie udało się odczytać ustawień serwera.</translation>
+    </message>
+    <message>
+        <source>Clear the query statistics of the whole server?</source>
+        <translation>Wyczyścić statystyki zapytań całego serwera?</translation>
+    </message>
+    <message>
+        <source>Clearing the query statistics failed. The SQL log has the details.</source>
+        <translation>Nie udało się wyczyścić statystyk zapytań. Szczegóły są w dzienniku SQL.</translation>
+    </message>
+    <message>
+        <source>The server does not collect query statistics. Add pg_stat_statements to shared_preload_libraries in postgresql.conf and restart the server.</source>
+        <translation>Serwer nie zbiera statystyk zapytań. Dopisz pg_stat_statements do shared_preload_libraries w postgresql.conf i zrestartuj serwer.</translation>
+    </message>
+    <message>
+        <source>Sessions and statistics...</source>
+        <translation>Sesje i statystyki...</translation>
+    </message>
+    <message>
+        <source>Extensions and settings...</source>
+        <translation>Rozszerzenia i ustawienia...</translation>
+    </message>
+    <message>
+        <source>Database &quot;{0}&quot;. Shown: {1} of {2}</source>
+        <translation>Baza &quot;{0}&quot;. Widoczne: {1} z {2}</translation>
+    </message>
+    <message>
+        <source>pg_stat_statements is not installed in the database &quot;{0}&quot;. Install it in the extensions window.</source>
+        <translation>pg_stat_statements nie jest zainstalowane w bazie &quot;{0}&quot;. Zainstaluj je w oknie rozszerzeń.</translation>
     </message>
 </context>
 <context>
@@ -2761,6 +2945,54 @@ Jego funkcje i typy znikną.</translation>
         <source>Terminate session</source>
         <translation>Zakończ sesję</translation>
     </message>
+    <message>
+        <source>Query statistics</source>
+        <translation>Statystyki zapytań</translation>
+    </message>
+    <message>
+        <source>This database only</source>
+        <translation>Tylko ta baza</translation>
+    </message>
+    <message>
+        <source>Clears the statistics collected by pg_stat_statements</source>
+        <translation>Czyści statystyki zebrane przez pg_stat_statements</translation>
+    </message>
+    <message>
+        <source>Reset statistics</source>
+        <translation>Wyczyść statystyki</translation>
+    </message>
+    <message>
+        <source>Calls</source>
+        <translation>Wywołania</translation>
+    </message>
+    <message>
+        <source>Total time</source>
+        <translation>Czas łączny</translation>
+    </message>
+    <message>
+        <source>Mean time</source>
+        <translation>Czas średni</translation>
+    </message>
+    <message>
+        <source>Max time</source>
+        <translation>Czas maksymalny</translation>
+    </message>
+    <message>
+        <source>Rows</source>
+        <translation>Wiersze</translation>
+    </message>
+    <message>
+        <source>Cache hits</source>
+        <translation>Trafienia w pamięć</translation>
+    </message>
+    <message>
+        <source>Temporary blocks</source>
+        <translation>Bloki tymczasowe</translation>
+    </message>
+    <message>
+        <source>Full text of the selected query</source>
+        <translation>Pełna treść zaznaczonego zapytania</translation>
+    </message>
 </context>
 <context>
     <name>projects_dialog</name>
@@ -2976,10 +3208,6 @@ Jego funkcje i typy znikną.</translation>
 <context>
     <name>extensions_dialog</name>
     <message>
-        <source>PostGIS Toolbox - Extensions</source>
-        <translation>PostGIS Toolbox - Rozszerzenia</translation>
-    </message>
-    <message>
         <source>Database</source>
         <translation>Baza danych</translation>
     </message>
@@ -3018,6 +3246,219 @@ Jego funkcje i typy znikną.</translation>
     <message>
         <source>Remove</source>
         <translation>Usuń</translation>
+    </message>
+    <message>
+        <source>PostGIS Toolbox - Extensions and settings</source>
+        <translation>PostGIS Toolbox - Rozszerzenia i ustawienia</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>Rozszerzenia</translation>
+    </message>
+    <message>
+        <source>Server settings</source>
+        <translation>Ustawienia serwera</translation>
+    </message>
+    <message>
+        <source>Changed only</source>
+        <translation>Tylko zmienione</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Wartość</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Domyślna</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Źródło</translation>
+    </message>
+    <message>
+        <source>Category</source>
+        <translation>Kategoria</translation>
+    </message>
+</context>
+<context>
+    <name>roles_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Roles</source>
+        <translation>PostGIS Toolbox - Role</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serwer</translation>
+    </message>
+    <message>
+        <source>Login roles only</source>
+        <translation>Tylko role z logowaniem</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Login</source>
+        <translation>Logowanie</translation>
+    </message>
+    <message>
+        <source>Superuser</source>
+        <translation>Superużytkownik</translation>
+    </message>
+    <message>
+        <source>Create databases</source>
+        <translation>Tworzenie baz</translation>
+    </message>
+    <message>
+        <source>Create roles</source>
+        <translation>Tworzenie ról</translation>
+    </message>
+    <message>
+        <source>Connection limit</source>
+        <translation>Limit połączeń</translation>
+    </message>
+    <message>
+        <source>Password valid until</source>
+        <translation>Hasło ważne do</translation>
+    </message>
+    <message>
+        <source>Member of</source>
+        <translation>Należy do</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Komentarz</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Dodaj</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Edytuj</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Usuń</translation>
+    </message>
+    <message>
+        <source>What the selected role can access in a database</source>
+        <translation>Do czego zaznaczona rola ma dostęp w bazie</translation>
+    </message>
+    <message>
+        <source>Privileges</source>
+        <translation>Uprawnienia</translation>
+    </message>
+</context>
+<context>
+    <name>role_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Role</source>
+        <translation>PostGIS Toolbox - Rola</translation>
+    </message>
+    <message>
+        <source>Role</source>
+        <translation>Rola</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Hasło</translation>
+    </message>
+    <message>
+        <source>Password valid until</source>
+        <translation>Hasło ważne do</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Komentarz</translation>
+    </message>
+    <message>
+        <source>Attributes</source>
+        <translation>Atrybuty</translation>
+    </message>
+    <message>
+        <source>Can log in</source>
+        <translation>Może się logować</translation>
+    </message>
+    <message>
+        <source>Superuser</source>
+        <translation>Superużytkownik</translation>
+    </message>
+    <message>
+        <source>Can create databases</source>
+        <translation>Może tworzyć bazy danych</translation>
+    </message>
+    <message>
+        <source>Can create roles</source>
+        <translation>Może tworzyć role</translation>
+    </message>
+    <message>
+        <source>Connection limit</source>
+        <translation>Limit połączeń</translation>
+    </message>
+    <message>
+        <source>No limit</source>
+        <translation>Bez limitu</translation>
+    </message>
+    <message>
+        <source>Member of</source>
+        <translation>Należy do</translation>
+    </message>
+    <message>
+        <source>The role gets the privileges of every checked role</source>
+        <translation>Rola dostaje uprawnienia każdej zaznaczonej roli</translation>
+    </message>
+</context>
+<context>
+    <name>role_privileges_dialog</name>
+    <message>
+        <source>PostGIS Toolbox - Role privileges</source>
+        <translation>PostGIS Toolbox - Uprawnienia roli</translation>
+    </message>
+    <message>
+        <source>Role</source>
+        <translation>Rola</translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation>Baza danych</translation>
+    </message>
+    <message>
+        <source>Also list what the role gets through the roles it is a member of</source>
+        <translation>Pokaż też to, co rola dostaje przez role, do których należy</translation>
+    </message>
+    <message>
+        <source>With privileges of its groups</source>
+        <translation>Z uprawnieniami jej grup</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
+        <source>Schema</source>
+        <translation>Schemat</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Obiekt</translation>
+    </message>
+    <message>
+        <source>Granted to</source>
+        <translation>Nadane roli</translation>
+    </message>
+    <message>
+        <source>Privileges</source>
+        <translation>Uprawnienia</translation>
+    </message>
+    <message>
+        <source>Revoke</source>
+        <translation>Odbierz</translation>
     </message>
 </context>
 </TS>

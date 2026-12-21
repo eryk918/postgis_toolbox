@@ -39,7 +39,7 @@ in detail in the chapter of its tool.
 
 ## Find out what blocks a query
 
-1. *Manage databases → Tools → Sessions...*.
+1. *Manage databases → Tools → Sessions and statistics...*.
 2. Find the waiting session and read **Blocked by**.
 3. Find that PID, look at its query, then **Cancel query** or
    **Terminate session**.

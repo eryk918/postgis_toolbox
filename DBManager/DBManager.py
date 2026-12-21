@@ -3,14 +3,18 @@ import os
 from functools import partial
 from typing import List, Optional
 
-from qgis.PyQt.QtWidgets import QComboBox, QPushButton, QWidget
+from qgis.PyQt.QtWidgets import QComboBox, QDialog, QInputDialog, \
+    QPushButton, QWidget
 from qgis.core import QgsProviderRegistry
 from qgis.gui import QgsGui
 
 from .UI.db_manager_add import DBManagerAdd_UI
 from .UI.db_manager_menu import DBManagerMenu_UI
 from .UI.extensions_dialog import ExtensionsDialog
+from .UI.role_privileges_dialog import RolePrivilegesDialog
+from .UI.roles_dialog import RoleDialog, RolesDialog
 from .UI.sessions_dialog import SessionsDialog
+from .db_utils import role_utils, stats_utils
 from .db_utils.db_utils import get_postgis_version_extended_query, \
     get_postgis_version_query, create_schema, create_db, alter_schema, \
     alter_db, remove_schema, remove_db, get_dbs_query, sessions_query, \
@@ -18,11 +22,12 @@ from .db_utils.db_utils import get_postgis_version_extended_query, \
     activity_query, \
     create_extension, update_extension, drop_extension
 from ..utils import project, iface, make_query, ask_question, \
-    show_error, show_info, create_progress_bar, get_active_db_info, \
+    show_error, show_info, create_progress_bar, \
+    get_active_db_info, \
     check_connection, tr, get_schema_names, \
     delete_item_from_combo, get_connection_names, create_connection, \
     connection_for_database, postgres_metadata, read_setting, Qt, \
-    database_name
+    database_name, plugin_name
 
 
 class DBManager:
@@ -189,6 +194,8 @@ class DBManager:
 
     def selected_tree_path(self) -> List[str]:
         path = []
+        if self.dlg is None:
+            return path
         selection = self.dlg.db_obj_treeview.selectionModel()
         selected_items = selection.selectedRows()
         if selected_items and selected_items[0]:
@@ -287,6 +294,10 @@ class DBManager:
             self.sessions_dialog.cancel_requested.connect(self.cancel_query)
             self.sessions_dialog.terminate_requested.connect(
                 self.terminate_session)
+            self.sessions_dialog.statements_requested.connect(
+                self.refresh_statements)
+            self.sessions_dialog.statements_reset_requested.connect(
+                self.reset_statements)
         self.refresh_sessions()
         self.sessions_dialog.show()
         self.sessions_dialog.raise_()
@@ -330,6 +341,230 @@ class DBManager:
                        tr('Terminating the session failed.'))
         self.refresh_sessions()
 
+    def statements_source(self) -> Optional[tuple]:
+        dialog = self.sessions_dialog
+        connection = self.extensions_connection()
+        if not check_connection(connection):
+            dialog.show_statements_hint(
+                tr('Select a database in the tree or set an active '
+                   'database first.'))
+            return None
+        state = stats_utils.statements_state(connection)
+        if state is None:
+            dialog.show_statements_hint(
+                tr('Reading the query statistics failed. '
+                   'The SQL log has the details.'))
+            return None
+        if not state.ready():
+            dialog.show_statements_hint(
+                self.statements_hint(state, database_name(connection)))
+            return None
+        return connection, state
+
+    def statements_hint(self, state, database: str) -> str:
+        if not state.loaded:
+            return tr('The server does not collect query statistics. '
+                      'Add pg_stat_statements to shared_preload_libraries '
+                      'in postgresql.conf and restart the server.')
+        return tr('pg_stat_statements is not installed in the database '
+                  '"{0}". Install it in the extensions window.').format(
+            database)
+
+    def refresh_statements(self) -> None:
+        source = self.statements_source()
+        if source is None:
+            return
+        connection, state = source
+        dialog = self.sessions_dialog
+        statements = stats_utils.load_statements(
+            connection, state, dialog.statements_database_only())
+        if statements is None:
+            dialog.show_statements_hint(
+                tr('Reading the query statistics failed. '
+                   'The SQL log has the details.'))
+            return
+        dialog.fill_statements(database_name(connection), statements)
+
+    def reset_statements(self) -> None:
+        source = self.statements_source()
+        if source is None or not ask_question(
+                self.sessions_dialog,
+                tr('Clear the query statistics of the whole server?')):
+            return
+        if not stats_utils.reset_statements(*source):
+            show_error(
+                self.sessions_dialog,
+                tr('Clearing the query statistics failed. '
+                   'The SQL log has the details.'))
+        self.refresh_statements()
+
+    def load_settings(self, dialog: ExtensionsDialog, connection) -> None:
+        settings = stats_utils.load_settings(connection)
+        if settings is None:
+            show_error(dialog, tr('Reading the server settings failed.'))
+            return
+        dialog.fill_settings(settings)
+
+    def show_roles(self) -> None:
+        connection = self.sessions_connection()
+        if connection is None:
+            show_error(
+                self.dlg,
+                tr('Connect to a server first.'))
+            return
+        dialog = RolesDialog(
+            self.server_name or self.main.connection_name or '', self.dlg)
+        dialog.add_requested.connect(
+            partial(self.add_role, dialog, connection))
+        dialog.edit_requested.connect(
+            partial(self.edit_role, dialog, connection))
+        dialog.remove_requested.connect(
+            partial(self.remove_role, dialog, connection))
+        dialog.privileges_requested.connect(
+            partial(self.show_role_privileges, dialog, connection))
+        self.load_roles(dialog, connection)
+        dialog.exec()
+
+    def load_roles(self, dialog: RolesDialog, connection) -> list:
+        roles = role_utils.load_roles(connection)
+        if roles is None:
+            show_error(dialog, tr('Reading the roles failed.'))
+            return []
+        dialog.fill(roles)
+        return roles
+
+    def add_role(self, dialog: RolesDialog, connection) -> None:
+        names = [role.name for role in self.load_roles(dialog, connection)]
+        role_dialog = RoleDialog(names, names, parent=dialog)
+        if role_dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        if not role_utils.create_role(
+                connection, role_dialog.role(), role_dialog.password()):
+            show_error(dialog, tr('Adding the role failed. '
+                                  'The SQL log has the details.'))
+        self.load_roles(dialog, connection)
+
+    def edit_role(self, dialog: RolesDialog, connection, name: str) -> None:
+        roles = self.load_roles(dialog, connection)
+        current = next((role for role in roles if role.name == name), None)
+        if current is None:
+            return
+        names = [role.name for role in roles if role.name != name]
+        role_dialog = RoleDialog(names, names, current, dialog)
+        if role_dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        password = role_dialog.password()
+        if not role_utils.alter_role(
+                connection, current, role_dialog.role(), password):
+            show_error(dialog, tr('Changing the role failed. '
+                                  'The SQL log has the details.'))
+        elif current.current and password:
+            show_info(dialog, tr(
+                'The password of the role this connection uses was '
+                'changed. Update the password saved in the QGIS '
+                'connection.'))
+        self.load_roles(dialog, connection)
+
+    def remove_role(self, dialog: RolesDialog, connection,
+                    name: str) -> None:
+        if not name:
+            return
+        dependencies = role_utils.role_dependencies(connection, name)
+        if dependencies is None:
+            show_error(dialog, tr('Reading the objects of the role failed.'))
+            return
+        if dependencies:
+            if not self.reassign_role_objects(
+                    dialog, connection, name, dependencies):
+                return
+        elif not ask_question(
+                dialog, tr('Remove the role "{0}"?').format(name)):
+            return
+        if not role_utils.drop_role(connection, name):
+            show_error(dialog, tr('Removing the role failed. '
+                                  'The SQL log has the details.'))
+        self.load_roles(dialog, connection)
+
+    def reassign_role_objects(self, dialog: RolesDialog, connection,
+                              name: str, dependencies: list) -> bool:
+        roles = self.load_roles(dialog, connection)
+        owners = [role.name for role in roles if role.name != name]
+        current = [role.name for role in roles
+                   if role.current and role.name != name]
+        places = ', '.join(
+            '{0} ({1})'.format(database or tr('shared objects'), count)
+            for database, count in dependencies)
+        new_owner, accepted = QInputDialog.getItem(
+            dialog, plugin_name,
+            tr('The role "{0}" owns objects or has privileges in: {1}.\n'
+               'Before it can be removed its objects need a new owner.\n'
+               'New owner:').format(name, places),
+            owners, owners.index(current[0]) if current else 0, False)
+        if not accepted or not new_owner:
+            return False
+        if not ask_question(
+                dialog,
+                tr('Give every object of "{0}" to "{1}", revoke its '
+                   'privileges and remove the role?\n'
+                   'This cannot be undone.').format(name, new_owner)):
+            return False
+        databases = [database for database, _ in dependencies if database] \
+            or [database_name(connection)]
+        failed = [
+            database for database in databases
+            if not role_utils.release_role(
+                connection_for_database(connection, database),
+                name, new_owner)]
+        if failed:
+            show_error(dialog, tr(
+                'Changing the owner failed in: {0}. '
+                'The SQL log has the details.').format(', '.join(failed)))
+        return not failed
+
+    def show_role_privileges(self, dialog: RolesDialog, connection,
+                             name: str) -> None:
+        if not name:
+            return
+        rows = make_query(connection, get_dbs_query)
+        if rows is None:
+            show_error(dialog, tr('Reading the privileges failed. '
+                                  'The SQL log has the details.'))
+            return
+        privileges_dialog = RolePrivilegesDialog(
+            name, [row[0] for row in rows], database_name(connection),
+            dialog)
+        privileges_dialog.load_requested.connect(
+            partial(self.load_role_privileges, privileges_dialog, connection))
+        privileges_dialog.revoke_requested.connect(partial(
+            self.revoke_role_privileges, privileges_dialog, connection))
+        self.load_role_privileges(privileges_dialog, connection)
+        privileges_dialog.exec()
+
+    def load_role_privileges(self, dialog: RolePrivilegesDialog,
+                             connection) -> None:
+        privileges = role_utils.role_privileges(
+            connection_for_database(connection, dialog.database()),
+            dialog.role, dialog.with_groups())
+        if privileges is None:
+            show_error(dialog, tr('Reading the privileges failed. '
+                                  'The SQL log has the details.'))
+        dialog.fill(privileges or [])
+
+    def revoke_role_privileges(self, dialog: RolePrivilegesDialog,
+                               connection, privileges: list) -> None:
+        if not privileges or not ask_question(
+                dialog,
+                tr('Revoke the privileges on {0} selected objects?\n'
+                   'Revoking from a group takes them away from all its '
+                   'members.').format(len(privileges))):
+            return
+        if not role_utils.revoke_privileges(
+                connection_for_database(connection, dialog.database()),
+                privileges):
+            show_error(dialog, tr('Revoking the privileges failed. '
+                                  'The SQL log has the details.'))
+        self.load_role_privileges(dialog, connection)
+
     def extensions_connection(self):
         path = self.selected_tree_path()
         if self.server_connection and path and path[-1] in self.fetched_dbs:
@@ -356,6 +591,7 @@ class DBManager:
         dialog.remove_requested.connect(
             partial(self.remove_extension, dialog, connection))
         self.load_extensions(dialog, connection)
+        self.load_settings(dialog, connection)
         dialog.exec()
 
     def load_extensions(self, dialog: ExtensionsDialog, connection) -> None:

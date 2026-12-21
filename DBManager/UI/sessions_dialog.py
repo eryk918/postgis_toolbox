@@ -8,6 +8,7 @@ from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import QDialog, QHeaderView, QTableWidgetItem, \
     QWidget
 
+from ..db_utils.stats_utils import Statement
 from ...utils import repair_dialog, tr, Qt, read_setting, save_setting, \
     read_bool_setting
 
@@ -18,6 +19,9 @@ PID_ROLE = Qt.ItemDataRole.UserRole
 OWN_ROLE = Qt.ItemDataRole.UserRole + 1
 QUERY_ROLE = Qt.ItemDataRole.UserRole + 2
 QUERY_PREVIEW_LENGTH = 120
+VALUE_ROLE = Qt.ItemDataRole.UserRole
+STATEMENT_DATABASE_COLUMN = 8
+STATEMENT_USER_COLUMN = 9
 HISTORY = 120
 GREEN = '#2ea043'
 RED = '#e5534b'
@@ -25,8 +29,27 @@ BLUE = '#6d97c4'
 ORANGE = '#e08a2e'
 
 
+class NumberItem(QTableWidgetItem):
+    def __lt__(self, other: QTableWidgetItem) -> bool:
+        return self.data(VALUE_ROLE) < other.data(VALUE_ROLE)
+
+
+def format_time(milliseconds: float) -> str:
+    if milliseconds < 1000:
+        return '{0:.1f} ms'.format(milliseconds)
+    if milliseconds < 60000:
+        return '{0:.2f} s'.format(milliseconds / 1000)
+    return '{0:.1f} min'.format(milliseconds / 60000)
+
+
+def format_percent(value: Optional[float]) -> str:
+    return '' if value is None else '{0:.1f}%'.format(value)
+
+
 class SessionsDialog(QDialog, FORM_CLASS):
     refresh_requested = pyqtSignal()
+    statements_requested = pyqtSignal()
+    statements_reset_requested = pyqtSignal()
     cancel_requested = pyqtSignal(int)
     terminate_requested = pyqtSignal(int)
 
@@ -61,6 +84,115 @@ class SessionsDialog(QDialog, FORM_CLASS):
         self.sessions_table.itemSelectionChanged.connect(
             self.selection_changed)
         self.selection_changed()
+        self.setup_statements()
+
+    def setup_statements(self) -> None:
+        self.statements_database = ''
+        self.statement_text.setFont(
+            QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        self.statements_database_chkbox.setChecked(True)
+        self.statements_filter.setShowSearchIcon(True)
+        self.statements_filter.setPlaceholderText(tr('Filter queries'))
+        header = self.statements_table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setStretchLastSection(False)
+        self.statements_splitter.setStretchFactor(0, 3)
+        self.statements_splitter.setStretchFactor(1, 1)
+        self.statements_hint_label.hide()
+        self.statements_filter.valueChanged.connect(
+            self.apply_statements_filter)
+        self.statements_table.itemSelectionChanged.connect(
+            self.statement_selection_changed)
+        self.statements_reset_btn.clicked.connect(
+            self.statements_reset_requested)
+        self.statements_database_chkbox.toggled.connect(
+            lambda checked: self.statements_requested.emit())
+        self.tabs.currentChanged.connect(self.request_statements)
+        self.refresh_btn.clicked.connect(self.request_statements)
+
+    def request_statements(self, *args) -> None:
+        if self.tabs.currentWidget() is self.statements_tab:
+            self.statements_requested.emit()
+
+    def statements_database_only(self) -> bool:
+        return self.statements_database_chkbox.isChecked()
+
+    def enable_statements(self, enabled: bool) -> None:
+        for widget in (self.statements_filter, self.statements_database_chkbox,
+                       self.statements_reset_btn, self.statements_splitter):
+            widget.setEnabled(enabled)
+        self.statements_hint_label.setVisible(not enabled)
+
+    def show_statements_hint(self, text: str) -> None:
+        self.statements_hint_label.setText(text)
+        self.statements_table.setRowCount(0)
+        self.statements_summary_label.setText('')
+        self.enable_statements(False)
+        self.statement_selection_changed()
+
+    def fill_statements(self, database: str,
+                        statements: List[Statement]) -> None:
+        self.statements_database = database
+        self.enable_statements(True)
+        table = self.statements_table
+        table.setSortingEnabled(False)
+        table.setRowCount(0)
+        table.setRowCount(len(statements))
+        for row, statement in enumerate(statements):
+            first_line = ' '.join(statement.query.split())
+            item = QTableWidgetItem(first_line[:QUERY_PREVIEW_LENGTH])
+            item.setData(VALUE_ROLE, statement.query)
+            table.setItem(row, 0, item)
+            numbers = [
+                (statement.calls, str(statement.calls)),
+                (statement.total_time, format_time(statement.total_time)),
+                (statement.mean_time, format_time(statement.mean_time)),
+                (statement.max_time, format_time(statement.max_time)),
+                (statement.rows, str(statement.rows)),
+                (-1.0 if statement.hit_percent is None
+                 else statement.hit_percent,
+                 format_percent(statement.hit_percent)),
+                (statement.temp_blocks, str(statement.temp_blocks))]
+            for column, (value, text) in enumerate(numbers, 1):
+                item = NumberItem(text)
+                item.setData(VALUE_ROLE, value)
+                item.setTextAlignment(
+                    Qt.AlignmentFlag.AlignRight
+                    | Qt.AlignmentFlag.AlignVCenter)
+                table.setItem(row, column, item)
+            table.setItem(row, STATEMENT_DATABASE_COLUMN,
+                          QTableWidgetItem(statement.database))
+            table.setItem(row, STATEMENT_USER_COLUMN,
+                          QTableWidgetItem(statement.user))
+        table.setSortingEnabled(True)
+        self.apply_statements_filter()
+
+    def apply_statements_filter(self, *args) -> None:
+        pattern = (self.statements_filter.value() or '').strip().lower()
+        table = self.statements_table
+        shown = 0
+        for row in range(table.rowCount()):
+            texts = ' '.join((
+                table.item(row, 0).data(VALUE_ROLE),
+                table.item(row, STATEMENT_DATABASE_COLUMN).text(),
+                table.item(row, STATEMENT_USER_COLUMN).text())).lower()
+            visible = not pattern or pattern in texts
+            shown += visible
+            table.setRowHidden(row, not visible)
+        self.statements_summary_label.setText(
+            tr('Database "{0}". Shown: {1} of {2}').format(
+                self.statements_database, shown, table.rowCount()))
+        self.statement_selection_changed()
+
+    def selected_statement(self) -> str:
+        rows = self.statements_table.selectionModel().selectedRows()
+        if not rows or self.statements_table.isRowHidden(rows[0].row()):
+            return ''
+        return self.statements_table.item(rows[0].row(), 0).data(VALUE_ROLE)
+
+    def statement_selection_changed(self) -> None:
+        self.statement_text.setPlainText(self.selected_statement())
 
     def restore_settings(self) -> None:
         try:

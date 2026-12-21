@@ -41,6 +41,8 @@ plugin_name = 'PostGIS Toolbox'
 settings_prefix = 'PostGISToolbox'
 sql_log = []
 SQL_LOG_LIMIT = 500
+PASSWORD_PATTERN = re.compile(
+    r"(\bPASSWORD\s+)'(?:[^']|'')*'", re.IGNORECASE)
 plugin_dir = os.path.dirname(__file__)
 plugin_dir_name = 'postgis_toolbox'
 main_plugin_icon = QIcon(os.path.join(plugin_dir, 'icons', 'main.svg'))
@@ -358,7 +360,7 @@ def password_required(connection_info: str) -> bool:
         return True
     try:
         psycopg2.connect(connection_info, connect_timeout=5).close()
-    except psycopg2.Error:
+    except (psycopg2.Error, UnicodeDecodeError):
         return True
     return False
 
@@ -443,13 +445,19 @@ def same_database(first: QgsAbstractDatabaseProviderConnection,
     return first_info[0] == second_info[0] and first_info[2] == second_info[2]
 
 
+def hide_passwords(query: str) -> str:
+    return PASSWORD_PATTERN.sub(r"\1'***'", query)
+
+
 def record_sql(query: str, started: float, error: str = '') -> None:
     sql_log.append({
         'time': datetime.now().strftime('%H:%M:%S'),
         'duration': round((perf_counter() - started) * 1000),
-        'sql': '\n'.join(line.strip() for line in query.strip().splitlines()
-                         if line.strip()),
-        'error': error,
+        'sql': '\n'.join(
+            line.strip()
+            for line in hide_passwords(query).strip().splitlines()
+            if line.strip()),
+        'error': hide_passwords(error),
     })
     del sql_log[:-SQL_LOG_LIMIT]
 
@@ -467,7 +475,7 @@ def make_query(connection: QgsAbstractDatabaseProviderConnection,
         result = connection.executeSql(query)
     except QgsProviderConnectionException as error:
         record_sql(query, started, str(error))
-        log(f'{error}\n{query}', Qgis.MessageLevel.Critical)
+        log(hide_passwords(f'{error}\n{query}'), Qgis.MessageLevel.Critical)
         return None
     record_sql(query, started)
     return [[None if value == NULL else value for value in row]

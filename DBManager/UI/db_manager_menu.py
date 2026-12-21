@@ -34,9 +34,12 @@ class DBManagerMenu_UI(QDialog, FORM_CLASS):
             self.dbManager.select_operative_database)
         tools_menu = QMenu(self)
         tools_menu.addAction(
-            tr('Sessions...'), self.dbManager.show_sessions)
+            tr('Sessions and statistics...'), self.dbManager.show_sessions)
         tools_menu.addAction(
-            tr('Extensions...'), self.dbManager.show_extensions)
+            tr('Roles...'), self.dbManager.show_roles)
+        tools_menu.addAction(
+            tr('Extensions and settings...'),
+            self.dbManager.show_extensions)
         tools_menu.addAction(
             tr('Verify PostGIS'), self.dbManager.check_postgis_in_db)
         self.tools_btn.setMenu(tools_menu)

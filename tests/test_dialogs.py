@@ -6,7 +6,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from qgis.PyQt.QtCore import QEvent, QPoint, Qt
+from qgis.PyQt.QtCore import QDateTime, QEvent, QPoint, Qt
 from qgis.PyQt.QtGui import QKeyEvent
 from qgis.PyQt.QtNetwork import QNetworkReply
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QDialogButtonBox, \
@@ -757,6 +757,318 @@ class DialogsTest(unittest.TestCase):
             [combo.itemText(index) for index in range(1, combo.count())],
             ['second', 'third'])
         self.assertEqual(combo.currentText(), 'second')
+
+    def test_roles_dialog(self):
+        module = support.plugin_module('DBManager.UI.roles_dialog')
+        role = support.plugin_module('DBManager.db_utils.role_utils').Role
+        dialog = module.RolesDialog('server')
+        self.assertEqual(dialog.server_name_label.text(), 'server')
+        buttons = (dialog.edit_btn, dialog.remove_btn)
+        self.assertEqual(
+            [button.isEnabled() for button in buttons], [False, False])
+        roles = [
+            role('anna', True, False, True, False, 5, '2030-01-02 03:04:05',
+                 ['editors', 'readers'], 'analyst'),
+            role('editors', comment='group'),
+            role('postgres', True, True, True, True, current=True)]
+        dialog.fill(roles)
+        table = dialog.roles_table
+        yes = self.utils.tr('Yes')
+        self.assertEqual(
+            [table.item(find_row(table, 'anna'), column).text()
+             for column in range(table.columnCount())],
+            ['anna', yes, '', yes, '', '5', '2030-01-02 03:04',
+             'editors, readers', 'analyst'])
+        self.assertEqual(dialog.current_role, 'postgres')
+        self.assertEqual(
+            [table.item(find_row(table, name), 0).font().bold()
+             for name in ('anna', 'postgres')], [False, True])
+        for name, expected in (('anna', [True, True]),
+                               ('postgres', [True, False])):
+            with self.subTest(name=name):
+                table.selectRow(find_row(table, name))
+                self.assertEqual(dialog.selected_name(), name)
+                self.assertEqual(
+                    [button.isEnabled() for button in buttons], expected)
+        signals = Signals(dialog.add_requested, dialog.edit_requested,
+                          dialog.remove_requested)
+        table.selectRow(find_row(table, 'anna'))
+        dialog.add_btn.click()
+        dialog.edit_btn.click()
+        dialog.remove_btn.click()
+        table.itemDoubleClicked.emit(table.item(find_row(table, 'anna'), 0))
+        self.assertEqual(
+            signals.received, [(), ('anna',), ('anna',), ('anna',)])
+        dialog.fill(roles)
+        self.assertEqual(dialog.selected_name(), 'anna')
+        dialog.filter_lineedit.setValue('GROUP')
+        self.assertEqual(dialog.selected_name(), '')
+        self.assertEqual(
+            [table.isRowHidden(find_row(table, name))
+             for name in ('anna', 'editors', 'postgres')],
+            [True, False, True])
+        dialog.filter_lineedit.setValue('readers')
+        self.assertFalse(table.isRowHidden(find_row(table, 'anna')))
+        dialog.filter_lineedit.setValue('')
+        dialog.login_chkbox.setChecked(True)
+        self.assertEqual(
+            [table.isRowHidden(find_row(table, name))
+             for name in ('anna', 'editors', 'postgres')],
+            [False, True, False])
+        dialog.fill([])
+        self.assertEqual(dialog.current_role, '')
+
+    def test_role_dialog(self):
+        module = support.plugin_module('DBManager.UI.roles_dialog')
+        roles = support.plugin_module('DBManager.db_utils.role_utils')
+        tr = self.utils.tr
+        new = module.RoleDialog(['anna'], ['editors', 'readers'])
+        ok = QDialogButtonBox.StandardButton.Ok
+        self.assertEqual(new.button_box.button(ok).text(), tr('Add'))
+        self.assertTrue(new.login_chkbox.isChecked())
+        self.assertEqual(new.valid_until(), '')
+        self.assertEqual(new.password_lineedit.placeholderText(), '')
+        self.assertEqual(new.checked_groups(), [])
+        new.validate()
+        new.name_lineedit.setText(' anna ')
+        new.validate()
+        self.assertFalse(self.accepted(new))
+        new.name_lineedit.setText('maria')
+        new.password_lineedit.setText('secret')
+        new.groups_list.item(1).setCheckState(Qt.CheckState.Checked)
+        new.limit_spin.setValue(2)
+        new.create_db_chkbox.setChecked(True)
+        new.valid_edit.setDateTime(QDateTime.fromString(
+            '2031-05-06 07:08:09', roles.VALID_UNTIL_FORMAT))
+        new.comment_lineedit.setText(' note ')
+        new.validate()
+        self.assertTrue(self.accepted(new))
+        created = new.role()
+        self.assertEqual(
+            (created.name, created.login, created.superuser,
+             created.create_db, created.create_role,
+             created.connection_limit, created.valid_until,
+             created.member_of, created.comment),
+            ('maria', True, False, True, False, 2, '2031-05-06 07:08:09',
+             ['readers'], 'note'))
+        self.assertEqual(new.password(), 'secret')
+        anna = roles.Role(
+            'anna', True, False, True, False, 5, '2030-01-02 03:04:05',
+            ['editors'], 'analyst')
+        edit = module.RoleDialog([], ['editors', 'readers'], anna)
+        self.assertEqual(edit.button_box.button(ok).text(), tr('Save'))
+        self.assertTrue(edit.password_lineedit.placeholderText())
+        self.assertTrue(edit.name_lineedit.isEnabled())
+        self.assertEqual(edit.checked_groups(), ['editors'])
+        self.assertEqual(
+            roles.alter_role_statements(anna, edit.role(), edit.password()),
+            [])
+        edit.valid_edit.clear()
+        self.assertEqual(edit.valid_until(), '')
+        own = module.RoleDialog(
+            [], [], roles.Role('postgres', True, True, current=True))
+        self.assertFalse(own.name_lineedit.isEnabled())
+        self.assertTrue(own.superuser_chkbox.isChecked())
+
+    def test_role_privileges_dialog(self):
+        module = support.plugin_module('DBManager.UI.role_privileges_dialog')
+        roles = support.plugin_module('DBManager.db_utils.role_utils')
+        privilege = roles.RolePrivilege
+        tr = self.utils.tr
+        dialog = module.RolePrivilegesDialog(
+            'anna', ['first', 'second'], 'second')
+        self.assertEqual(
+            (dialog.role_name_label.text(), dialog.role, dialog.database(),
+             dialog.with_groups(), dialog.revoke_btn.isEnabled()),
+            ('anna', 'anna', 'second', False, False))
+        dialog.fill([
+            privilege('database', '', 'second', 'anna', False, 'CONNECT'),
+            privilege('table', 'data', 'roads', 'anna', True, ''),
+            privilege('view', 'data', 'roads_view', 'editors', False,
+                      'SELECT'),
+            privilege('default', 'data', 'TABLES', 'anna', False, 'SELECT',
+                      'postgres')])
+        table = dialog.privileges_table
+
+        def texts(row: int) -> list:
+            return [table.item(row, column).text()
+                    for column in range(table.columnCount())]
+
+        self.assertEqual(
+            texts(find_row(table, 'roads_view', 2)),
+            [tr('View'), 'data', 'roads_view', 'editors', 'SELECT'])
+        self.assertEqual(
+            texts(find_row(table, 'roads', 2)),
+            [tr('Table'), 'data', 'roads', 'anna', tr('owner')])
+        self.assertEqual(
+            texts(find_row(table, tr('Default privileges'))),
+            [tr('Default privileges'), 'data',
+             tr('New tables of {0}').format('postgres'), 'anna', 'SELECT'])
+        self.assertEqual(
+            dialog.summary_label.text(), tr('Shown: {0} of {1}').format(4, 4))
+        signals = Signals(dialog.load_requested, dialog.revoke_requested)
+        table.selectRow(find_row(table, 'roads', 2))
+        self.assertFalse(dialog.revoke_btn.isEnabled())
+        table.selectAll()
+        self.assertTrue(dialog.revoke_btn.isEnabled())
+        dialog.revoke_btn.click()
+        dialog.database_cbbx.setCurrentIndex(0)
+        dialog.groups_chkbox.setChecked(True)
+        self.assertEqual((dialog.database(), dialog.with_groups()),
+                         ('first', True))
+        self.assertEqual(signals.received[1:], [(), ()])
+        self.assertEqual(
+            sorted(item.name for item in signals.received[0][0]),
+            ['TABLES', 'roads_view', 'second'])
+        dialog.filter_lineedit.setValue('EDITORS')
+        self.assertEqual(
+            dialog.summary_label.text(), tr('Shown: {0} of {1}').format(1, 4))
+        table.selectAll()
+        self.assertEqual(
+            [item.name for item in dialog.selected_privileges()],
+            ['roads_view'])
+        dialog.filter_lineedit.setValue('missing')
+        self.assertFalse(dialog.revoke_btn.isEnabled())
+        parent = support.plugin_module(
+            'DBManager.UI.roles_dialog').RolesDialog('server')
+        self.assertFalse(parent.privileges_btn.isEnabled())
+        parent.fill([roles.Role('anna', True)])
+        parent.roles_table.selectRow(0)
+        self.assertTrue(parent.privileges_btn.isEnabled())
+        signals = Signals(parent.privileges_requested)
+        parent.privileges_btn.click()
+        self.assertEqual(signals.received, [('anna',)])
+
+    def test_sessions_dialog_statements(self):
+        module = support.plugin_module('DBManager.UI.sessions_dialog')
+        statement = support.plugin_module(
+            'DBManager.db_utils.stats_utils').Statement
+        tr = self.utils.tr
+        self.assertEqual(
+            [module.format_time(value)
+             for value in (0, 12.34, 999.94, 2500, 120000)],
+            ['0.0 ms', '12.3 ms', '999.9 ms', '2.50 s', '2.0 min'])
+        self.assertEqual(
+            [module.format_percent(value) for value in (None, 0, 99.46)],
+            ['', '0.0%', '99.5%'])
+        dialog = module.SessionsDialog()
+        hint = dialog.statements_hint_label
+        self.assertEqual(
+            (dialog.statements_database_only(), hint.isHidden()),
+            (True, True))
+        signals = Signals(dialog.statements_requested,
+                          dialog.statements_reset_requested)
+        dialog.refresh_btn.click()
+        self.assertEqual(signals.received, [])
+        dialog.tabs.setCurrentWidget(dialog.statements_tab)
+        dialog.refresh_btn.click()
+        dialog.statements_reset_btn.click()
+        dialog.statements_database_chkbox.setChecked(False)
+        self.assertEqual(signals.received, [(), (), (), ()])
+        self.assertFalse(dialog.statements_database_only())
+        long_query = 'SELECT *\n   FROM roads\nWHERE ' + 'x = 1 AND ' * 20
+        dialog.fill_statements('data', [
+            statement(long_query, 10, 2500.0, 250.0, 900.0, 40, 99.46, 7,
+                      'data', 'anna'),
+            statement('VACUUM', 100, 12.34, 0.12, 5.0, 0, None, 0, 'data',
+                      'postgres'),
+            statement('SELECT 2', 2, 120000.0, 60000.0, 61000.0, 2, 0.0, 0,
+                      'other', 'anna')])
+        table = dialog.statements_table
+        row = find_row(table, 'VACUUM')
+        self.assertEqual(
+            [table.item(row, column).text()
+             for column in range(table.columnCount())],
+            ['VACUUM', '100', '12.3 ms', '0.1 ms', '5.0 ms', '0', '', '0',
+             'data', 'postgres'])
+        shortened = [table.item(row, 0).text()
+                     for row in range(table.rowCount())
+                     if table.item(row, 0).text().startswith('SELECT * ')][0]
+        self.assertEqual(len(shortened), module.QUERY_PREVIEW_LENGTH)
+        self.assertTrue(shortened.startswith('SELECT * FROM roads WHERE x'))
+        for column, expected in ((1, ['2', '10', '100']),
+                                 (2, ['12.3 ms', '2.50 s', '2.0 min']),
+                                 (6, ['', '0.0%', '99.5%'])):
+            table.sortItems(column, Qt.SortOrder.AscendingOrder)
+            with self.subTest(column=column):
+                self.assertEqual(
+                    [table.item(row, column).text()
+                     for row in range(table.rowCount())], expected)
+        summary = tr('Database "{0}". Shown: {1} of {2}')
+        self.assertEqual(dialog.statement_text.toPlainText(), '')
+        table.selectRow(find_row(table, shortened))
+        self.assertEqual(dialog.statement_text.toPlainText(), long_query)
+        dialog.statements_filter.setValue('POSTGRES')
+        self.assertEqual(dialog.statement_text.toPlainText(), '')
+        self.assertEqual(
+            dialog.statements_summary_label.text(),
+            summary.format('data', 1, 3))
+        dialog.statements_filter.setValue('from roads')
+        self.assertEqual(dialog.statement_text.toPlainText(), long_query)
+        dialog.statements_filter.setValue('other')
+        self.assertFalse(table.isRowHidden(find_row(table, 'SELECT 2')))
+        dialog.show_statements_hint('not ready')
+        self.assertEqual(
+            (hint.isHidden(), hint.text(), table.rowCount(),
+             dialog.statements_filter.isEnabled(),
+             dialog.statements_summary_label.text(),
+             dialog.statement_text.toPlainText()),
+            (False, 'not ready', 0, False, '', ''))
+        dialog.fill_statements('data', [])
+        self.assertEqual(
+            (hint.isHidden(), dialog.statements_filter.isEnabled(),
+             dialog.statements_summary_label.text()),
+            (True, True, summary.format('data', 0, 0)))
+
+    def test_extensions_dialog_settings(self):
+        module = support.plugin_module('DBManager.UI.extensions_dialog')
+        setting = support.plugin_module(
+            'DBManager.db_utils.stats_utils').Setting
+        tr = self.utils.tr
+        dialog = module.ExtensionsDialog('data')
+        dialog.fill_settings([
+            setting('work_mem', '4MB', '4096 kB', 'default', 'Memory',
+                    'Sort memory', False, False),
+            setting('port', '5433', '5432', 'configuration file',
+                    'Connections', 'TCP port', False, True),
+            setting('max_connections', '200', '100', 'configuration file',
+                    'Connections', 'Sessions', True, True)])
+        table = dialog.settings_table
+        self.assertEqual(
+            [table.columnWidth(column) for column in range(1, 5)],
+            list(module.SETTINGS_WIDTHS.values()))
+        row = find_row(table, 'max_connections')
+        self.assertEqual(
+            [table.item(row, column).text()
+             for column in range(table.columnCount())],
+            ['max_connections', tr('{0} (restart pending)').format('200'),
+             '100', 'configuration file', 'Connections', 'Sessions'])
+        self.assertEqual(
+            [table.item(find_row(table, name), 1).font().bold()
+             for name in ('work_mem', 'port')], [False, True])
+
+        def hidden() -> list:
+            return [table.isRowHidden(find_row(table, name))
+                    for name in ('work_mem', 'port', 'max_connections')]
+
+        self.assertEqual(hidden(), [False, False, False])
+        dialog.changed_chkbox.setChecked(True)
+        self.assertEqual(hidden(), [True, False, False])
+        dialog.settings_filter.setValue('TCP')
+        self.assertEqual(hidden(), [True, False, True])
+        self.assertEqual(
+            dialog.settings_summary_label.text(),
+            tr('Shown: {0} of {1}').format(1, 3))
+        dialog.changed_chkbox.setChecked(False)
+        dialog.settings_filter.setValue('memory')
+        self.assertEqual(hidden(), [False, True, True])
+        buttons = (dialog.install_btn, dialog.update_btn, dialog.remove_btn)
+        dialog.tabs.setCurrentWidget(dialog.settings_tab)
+        self.assertEqual(
+            [button.isHidden() for button in buttons], [True, True, True])
+        dialog.tabs.setCurrentWidget(dialog.extensions_tab)
+        self.assertEqual(
+            [button.isHidden() for button in buttons], [False, False, False])
 
     def test_extensions_dialog(self):
         module = support.plugin_module('DBManager.UI.extensions_dialog')
