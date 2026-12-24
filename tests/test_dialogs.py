@@ -398,8 +398,8 @@ class DialogsTest(unittest.TestCase):
         registry = FakeRegistry()
         dialog = module.TableRegistryDialog(registry)
         dialog.fill_tables(self.tables())
-        single = (dialog.export_btn, dialog.rename_btn)
-        many = (dialog.add_layer_btn, dialog.delete_btn,
+        single = (dialog.rename_btn,)
+        many = (dialog.add_layer_btn, dialog.export_btn, dialog.delete_btn,
                 dialog.privileges_btn, dialog.tools_btn)
         for button in single + many:
             self.assertFalse(button.isEnabled())
@@ -628,8 +628,9 @@ class DialogsTest(unittest.TestCase):
         self.assertIn(tr('Count rows'), single)
         self.assertEqual(
             many,
-            [tr('Add to project'), tr('Delete'), tr('Privileges...'),
-             tr('Vacuum and analyze'), tr('Move to schema...')])
+            [tr('Add to project'), tr('Export...'), tr('Delete'),
+             tr('Privileges...'), tr('Vacuum and analyze'),
+             tr('Move to schema...')])
 
     def sessions(self) -> list:
         long_query = 'SELECT ' + ', '.join(['column_name'] * 40)

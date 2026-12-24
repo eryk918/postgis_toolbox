@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
+import os
 from functools import partial
 from typing import Any, Callable, List, Optional, Tuple
 
 from qgis.PyQt.QtCore import QTimer
-from qgis.PyQt.QtWidgets import QApplication, QInputDialog, QDialog
+from qgis.PyQt.QtWidgets import QApplication, QInputDialog, QDialog, \
+    QFileDialog
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import QgsCoordinateReferenceSystem, QgsMapLayer, \
     QgsProject, QgsApplication, QgsTask
@@ -17,6 +19,7 @@ from .UI.styles_dialog import StylesDialog
 from .UI.table_registry_dialog import TableRegistryDialog
 from .utils import admin_utils
 from .utils import style_utils
+from .utils import export_utils
 from .utils.export_utils import export_vector, export_raster
 from .utils.health_utils import run_health_check
 from .utils.task_utils import RegistryTask
@@ -31,7 +34,8 @@ from ..utils import iface, tr, get_active_db_info, \
     create_postgis_vector_layer, create_postgis_raster_layer, \
     add_vectors_to_project, add_rasters_to_project, VECTORS_LAYERS_GROUP, \
     RASTERS_LAYERS_GROUP, get_schema_names, connection_uri, Qt, make_query, \
-    plugin_name, get_connection_names, create_connection, \
+    plugin_name, get_connection_names, create_connection, read_setting, \
+    save_setting, \
     connection_for_database, database_name, same_database
 
 NAMES_SHOWN = 10
@@ -198,6 +202,9 @@ class TableRegistry:
                 add_vectors_to_project(VECTORS_LAYERS_GROUP, layers)
 
     def export_table(self) -> None:
+        if len(self.dlg.selected_tables()) > 1:
+            self.bulk_export()
+            return
         info = self.selected()
         if info is None:
             return
@@ -331,6 +338,39 @@ class TableRegistry:
                 connection, info, schema, info.name),
             tr('Moved {0} objects to schema "{1}".').format(
                 len(moved), schema))
+
+    def bulk_export(self) -> None:
+        infos = [info for info in self.selected_many()
+                 if not info.is_overview]
+        if not infos:
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self.dlg, tr('Export to GeoPackage'),
+            read_setting('registry/export_path', ''),
+            'GeoPackage (*.gpkg)')
+        if not path:
+            return
+        if not path.lower().endswith(export_utils.GEOPACKAGE_EXTENSION):
+            path += export_utils.GEOPACKAGE_EXTENSION
+        try:
+            if os.path.exists(path):
+                os.remove(path)
+        except OSError:
+            show_error(self.dlg, tr(
+                'The file "{0}" cannot be replaced, it is in use.').format(
+                    path))
+            return
+        save_setting('registry/export_path', path)
+        names = export_utils.layer_names(infos)
+        done = tr('Exported {0} objects to {1}.').format(len(infos), path)
+        if any(info.is_raster() for info in infos):
+            done = '{0} {1}'.format(done, tr(
+                'Rasters are GeoTIFF files next to it.'))
+        self.run_bulk_task(
+            tr('Exporting {0} objects').format(len(infos)), infos,
+            lambda connection, info: export_utils.export_to_geopackage(
+                connection, info, path, names[(info.schema, info.name)]),
+            done)
 
     def report(self, success: bool, done: str, failed: str) -> None:
         if success:

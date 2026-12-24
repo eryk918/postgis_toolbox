@@ -24,6 +24,7 @@ from .utils import tr, get_plugin_object, remove_unsupported_chars, \
     same_database, create_connection_from_uri, plugin_dir
 
 OVERVIEW_LEVELS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]
+PIXEL_TYPES = ['8BUI', '16BUI', '16BSI', '32BUI', '32BSI', '32BF', '64BF']
 POSTGIS_DOCS_URL = 'https://postgis.net/docs/{0}.html'
 POSTGIS_PROVIDERS = ('postgres', 'postgresraster')
 LAYER_PARAMETERS = (QgsProcessingParameterVectorLayer,

@@ -56,6 +56,14 @@ from .VectorAlgorithms.PostGISToolboxVectorReproject import \
     PostGISToolboxVectorReproject
 from .RasterAlgorithms.PostGISToolboxRasterSample import \
     PostGISToolboxRasterSample
+from .VectorAlgorithms.PostGISToolboxVectorClusterKMeans import \
+    PostGISToolboxVectorClusterKMeans
+from .VectorAlgorithms.PostGISToolboxVectorSmooth import \
+    PostGISToolboxVectorSmooth
+from .RasterAlgorithms.PostGISToolboxRasterReclassify import \
+    PostGISToolboxRasterReclassify
+from .RasterAlgorithms.PostGISToolboxRasterMapAlgebra import \
+    PostGISToolboxRasterMapAlgebra
 from .utils import tr, plugin_dir_name, main_plugin_icon
 
 pluginPath = os.path.dirname(__file__)
@@ -97,6 +105,10 @@ class PostGISToolboxProvider(QgsProcessingProvider):
         self.addAlgorithm(PostGISToolboxRasterZonalStatistics())
         self.addAlgorithm(PostGISToolboxVectorReproject())
         self.addAlgorithm(PostGISToolboxRasterSample())
+        self.addAlgorithm(PostGISToolboxVectorClusterKMeans())
+        self.addAlgorithm(PostGISToolboxVectorSmooth())
+        self.addAlgorithm(PostGISToolboxRasterReclassify())
+        self.addAlgorithm(PostGISToolboxRasterMapAlgebra())
 
     def id(self):
         return plugin_dir_name

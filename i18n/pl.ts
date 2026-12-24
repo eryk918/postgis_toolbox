@@ -2439,6 +2439,122 @@ Odebranie ich grupie zabiera je wszystkim jej członkom.</translation>
         <source>pg_stat_statements is not installed in the database &quot;{0}&quot;. Install it in the extensions window.</source>
         <translation>pg_stat_statements nie jest zainstalowane w bazie &quot;{0}&quot;. Zainstaluj je w oknie rozszerzeń.</translation>
     </message>
+    <message>
+        <source>Number of clusters</source>
+        <translation>Liczba klastrów</translation>
+    </message>
+    <message>
+        <source>Cluster (K-means)</source>
+        <translation>Klastrowanie (K-średnich)</translation>
+    </message>
+    <message>
+        <source>Splits features into a given number of clusters.</source>
+        <translation>Dzieli obiekty na podaną liczbę klastrów.</translation>
+    </message>
+    <message>
+        <source>Splits features into the given number of clusters with ST_ClusterKMeans, so that every feature is in the cluster whose center is the closest. The result has the input features with a cluster_id column numbered from 0. With fewer features than clusters some cluster numbers stay unused.</source>
+        <translation>Dzieli obiekty na podaną liczbę klastrów funkcją ST_ClusterKMeans tak, żeby każdy obiekt trafił do klastra o najbliższym środku. Wynik to obiekty wejściowe z kolumną cluster_id numerowaną od 0. Gdy obiektów jest mniej niż klastrów, część numerów pozostaje niewykorzystana.</translation>
+    </message>
+    <message>
+        <source>Number of iterations</source>
+        <translation>Liczba iteracji</translation>
+    </message>
+    <message>
+        <source>Keep polygon start points</source>
+        <translation>Zachowaj punkty początkowe poligonów</translation>
+    </message>
+    <message>
+        <source>Smoothed</source>
+        <translation>Wygładzone</translation>
+    </message>
+    <message>
+        <source>Smooth</source>
+        <translation>Wygładź</translation>
+    </message>
+    <message>
+        <source>Rounds the corners of lines and polygons.</source>
+        <translation>Zaokrągla narożniki linii i poligonów.</translation>
+    </message>
+    <message>
+        <source>Smooths lines and polygons with ST_ChaikinSmoothing, which cuts every corner. Each iteration doubles the number of vertices and makes the shape rounder; the result lies slightly inside the original corners. Lines always keep their end points; for polygons the start point of a ring is smoothed like any other vertex unless it is kept. Points are copied unchanged. The chosen columns are copied to the result.</source>
+        <translation>Wygładza linie i poligony funkcją ST_ChaikinSmoothing, która ścina każdy narożnik. Każda iteracja podwaja liczbę wierzchołków i zaokrągla kształt; wynik leży nieco wewnątrz pierwotnych narożników. Linie zawsze zachowują punkty końcowe; w poligonach punkt początkowy pierścienia jest wygładzany jak każdy inny wierzchołek, chyba że zostanie zachowany. Punkty są kopiowane bez zmian. Wybrane kolumny są kopiowane do wyniku.</translation>
+    </message>
+    <message>
+        <source>Classes (old range:new value)</source>
+        <translation>Klasy (stary zakres:nowa wartość)</translation>
+    </message>
+    <message>
+        <source>Output pixel type</source>
+        <translation>Typ piksela wyniku</translation>
+    </message>
+    <message>
+        <source>Nodata value</source>
+        <translation>Wartość braku danych</translation>
+    </message>
+    <message>
+        <source>Reclassified</source>
+        <translation>Reklasyfikacja</translation>
+    </message>
+    <message>
+        <source>Reclassify</source>
+        <translation>Reklasyfikuj</translation>
+    </message>
+    <message>
+        <source>Replaces ranges of pixel values with new values.</source>
+        <translation>Zamienia zakresy wartości pikseli na nowe wartości.</translation>
+    </message>
+    <message>
+        <source>Replaces ranges of values in the chosen band with new values, using ST_Reclass. Classes are written as old range, colon, new value and separated with commas, for example [0-100]:1, (100-500]:2. A square bracket includes the end of the range and a round one leaves it out. A new value can also be a range, then the old range is stretched over it. Pixels outside every class get the nodata value. The result is a raster with one band of the chosen pixel type.</source>
+        <translation>Zamienia zakresy wartości wybranego pasma na nowe wartości funkcją ST_Reclass. Klasy zapisuje się jako stary zakres, dwukropek, nowa wartość i rozdziela przecinkami, na przykład [0-100]:1, (100-500]:2. Nawias kwadratowy włącza koniec zakresu, okrągły go pomija. Nowa wartość też może być zakresem, wtedy stary zakres jest na niego rozciągany. Piksele spoza wszystkich klas dostają wartość braku danych. Wynik to raster z jednym pasmem o wybranym typie piksela.</translation>
+    </message>
+    <message>
+        <source>Expression</source>
+        <translation>Wyrażenie</translation>
+    </message>
+    <message>
+        <source>Same as input</source>
+        <translation>Taki jak wejściowy</translation>
+    </message>
+    <message>
+        <source>Value for nodata pixels</source>
+        <translation>Wartość dla pikseli bez danych</translation>
+    </message>
+    <message>
+        <source>Map algebra</source>
+        <translation>Algebra map</translation>
+    </message>
+    <message>
+        <source>Computes new pixel values from an expression.</source>
+        <translation>Oblicza nowe wartości pikseli z wyrażenia.</translation>
+    </message>
+    <message>
+        <source>Computes a new raster from the chosen band with ST_MapAlgebra. The expression is evaluated for every pixel: [rast] is the pixel value, [rast.x] and [rast.y] are its column and row in the tile. It can use SQL operators and functions, for example [rast] * 0.3048 or CASE WHEN [rast] &gt; 100 THEN 1 ELSE 0 END. Nodata pixels stay nodata unless a value for them is given. The result is a raster with one band.</source>
+        <translation>Oblicza nowy raster z wybranego pasma funkcją ST_MapAlgebra. Wyrażenie jest liczone dla każdego piksela: [rast] to wartość piksela, [rast.x] i [rast.y] to jego kolumna i wiersz w kaflu. Można używać operatorów i funkcji SQL, na przykład [rast] * 0.3048 albo CASE WHEN [rast] &gt; 100 THEN 1 ELSE 0 END. Piksele bez danych zostają bez danych, chyba że podano dla nich wartość. Wynik to raster z jednym pasmem.</translation>
+    </message>
+    <message>
+        <source>Classes have to be written as old range, colon, new value and separated with commas, for example [0-100]:1, (100-500]:2.</source>
+        <translation>Klasy trzeba zapisać jako stary zakres, dwukropek, nowa wartość i rozdzielić przecinkami, na przykład [0-100]:1, (100-500]:2.</translation>
+    </message>
+    <message>
+        <source>Export to GeoPackage</source>
+        <translation>Eksport do GeoPackage</translation>
+    </message>
+    <message>
+        <source>The file &quot;{0}&quot; cannot be replaced, it is in use.</source>
+        <translation>Pliku &quot;{0}&quot; nie da się zastąpić, jest używany.</translation>
+    </message>
+    <message>
+        <source>Exported {0} objects to {1}.</source>
+        <translation>Wyeksportowano {0} obiektów do {1}.</translation>
+    </message>
+    <message>
+        <source>Rasters are GeoTIFF files next to it.</source>
+        <translation>Rastry to pliki GeoTIFF obok niego.</translation>
+    </message>
+    <message>
+        <source>Exporting {0} objects</source>
+        <translation>Eksport {0} obiektów</translation>
+    </message>
 </context>
 <context>
     <name>db_dialog</name>

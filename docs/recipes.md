@@ -51,6 +51,14 @@ in detail in the chapter of its tool.
 2. Choose the connection, database, schema and name.
 3. **Copy**. The registry is busy until it ends.
 
+## Take a schema away in one file
+
+1. *Table registry*: type the schema name in the filter, click the list
+   and press **Ctrl+A**.
+2. **Export...** and pick the file.
+3. Vectors and plain tables are layers of the `.gpkg`, rasters are
+   GeoTIFF files next to it.
+
 ## Fix a layer that shows up in the wrong place
 
 The data was imported with a wrong SRID.

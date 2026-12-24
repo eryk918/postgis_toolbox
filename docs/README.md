@@ -2,7 +2,7 @@
 
 PostGIS Toolbox is a QGIS plugin for working with PostGIS: databases and
 schemas, vector and raster import, table management, a query editor and
-26 Processing algorithms that run inside the database.
+30 Processing algorithms that run inside the database.
 
 The guide goes through it one tool at a time. Every chapter shows the
 window and says what each option does.

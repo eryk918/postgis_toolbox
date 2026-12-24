@@ -1,11 +1,114 @@
 # -*- coding: utf-8 -*-
-from typing import Optional, Tuple
+import os
+import re
+from typing import Dict, List, Optional, Tuple
 
 from qgis.PyQt.QtWidgets import QWidget
 from qgis.core import QgsVectorLayer, QgsRasterLayer, QgsVectorFileWriter, \
     QgsCoordinateTransform, QgsProject, QgsRasterFileWriter, QgsRasterPipe, \
-    QgsRasterNuller, QgsRasterProjector, QgsMapLayer
+    QgsRasterNuller, QgsRasterProjector, QgsMapLayer, Qgis, \
+    QgsCoordinateTransformContext, QgsAbstractDatabaseProviderConnection
 from qgis.gui import QgsVectorLayerSaveAsDialog, QgsRasterLayerSaveAsDialog
+
+from .registry_utils import TableInfo
+from ...utils import create_postgis_vector_layer, \
+    create_postgis_raster_layer, log, connection_uri, quote_identifier
+
+GEOPACKAGE_EXTENSION = '.gpkg'
+SPATIAL_TYPES = ('geometry', 'geography', 'raster')
+FEATURE_ID = 'fid'
+ROW_KEY = 'export_row_number'
+
+
+def free_feature_id(names: List[str]) -> str:
+    taken = [name.lower() for name in names]
+    candidate = FEATURE_ID
+    number = 1
+    while candidate in taken:
+        number += 1
+        candidate = f'{FEATURE_ID}_{number}'
+    return candidate
+
+
+def numbered_layer(connection: QgsAbstractDatabaseProviderConnection,
+                   info: TableInfo, column: str, name: str) -> QgsVectorLayer:
+    uri = connection_uri(connection)
+    uri.setDataSource(
+        '', f'(SELECT row_number() OVER () AS {quote_identifier(ROW_KEY)}, '
+            f'source_rows.* FROM {info.qualified_name()} AS source_rows)',
+        column or None, '', ROW_KEY)
+    return QgsVectorLayer(uri.uri(False), name, 'postgres')
+
+
+def layer_names(infos: List[TableInfo]) -> Dict[Tuple[str, str], str]:
+    names = [info.name for info in infos]
+    return {
+        (info.schema, info.name): info.name if names.count(info.name) == 1
+        else f'{info.schema}.{info.name}' for info in infos}
+
+
+def raster_file_path(path: str, name: str) -> str:
+    safe_name = re.sub(r'[^\w.-]+', '_', name)
+    return f'{os.path.splitext(path)[0]}_{safe_name}.tif'
+
+
+def write_geopackage_layer(layer: QgsVectorLayer, path: str,
+                           name: str) -> bool:
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName = 'GPKG'
+    options.layerName = name
+    fields = layer.fields()
+    options.attributes = [
+        index for index, field in enumerate(fields)
+        if field.typeName().lower() not in SPATIAL_TYPES
+        and field.name() != ROW_KEY]
+    options.layerOptions = [
+        'FID={0}'.format(free_feature_id(fields.names()))]
+    if os.path.exists(path):
+        options.actionOnExistingFile = \
+            QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(
+        layer, path, QgsCoordinateTransformContext(), options)
+    if result[0] != QgsVectorFileWriter.WriterError.NoError:
+        log(f'{result[1]}\n{name}', Qgis.MessageLevel.Critical)
+        return False
+    return True
+
+
+def write_raster_file(layer: QgsRasterLayer, path: str) -> bool:
+    provider = layer.dataProvider()
+    pipe = QgsRasterPipe()
+    pipe.set(provider.clone())
+    writer = QgsRasterFileWriter(path)
+    writer.setOutputFormat('GTiff')
+    error = writer.writeRaster(
+        pipe, provider.xSize(), provider.ySize(), provider.extent(),
+        provider.crs(), QgsCoordinateTransformContext())
+    if error != QgsRasterFileWriter.WriterError.NoError:
+        log(f'{error}\n{path}', Qgis.MessageLevel.Critical)
+        return False
+    return True
+
+
+def export_to_geopackage(connection: QgsAbstractDatabaseProviderConnection,
+                         info: TableInfo, path: str, name: str) -> bool:
+    if info.is_raster():
+        layer = create_postgis_raster_layer(
+            connection, info.schema, info.name, name, info.raster_column)
+        return layer.isValid() and write_raster_file(
+            layer, raster_file_path(path, name))
+    columns = [column for column, _, _, _ in info.geometry_columns] or ['']
+    for column in columns:
+        layer_name = name if len(columns) == 1 else f'{name} ({column})'
+        layer = create_postgis_vector_layer(
+            connection, info.schema, info.name, column, layer_name)
+        if not layer.isValid():
+            layer = numbered_layer(
+                connection, info, column, layer_name)
+        if not layer.isValid() or not write_geopackage_layer(
+                layer, path, layer_name):
+            return False
+    return True
 
 
 def export_vector(

@@ -1,6 +1,6 @@
 # Processing algorithms
 
-26 algorithms that run inside the database: 16 for vectors, 10 for
+30 algorithms that run inside the database: 18 for vectors, 12 for
 rasters. QGIS sends SQL, PostGIS does the work, the result is a new table
 or view.
 
@@ -75,6 +75,7 @@ Views:
 | Centroids | one point per feature: centroid, or point on surface that always lies on the feature | `ST_Centroid`, `ST_PointOnSurface` |
 | Clip | cuts features to the shape of another layer | `ST_Intersection` |
 | Cluster (DBSCAN) | adds `cluster_id` to features lying close together | `ST_ClusterDBSCAN` |
+| Cluster (K-means) | splits features into a given number of clusters, numbered in `cluster_id` | `ST_ClusterKMeans` |
 | Difference | removes from features the area covered by another layer | `ST_Difference` |
 | Dissolve | merges all features, or features with the same value, into one geometry; other columns are dropped | `ST_Union` |
 | Generate points | random points inside polygons | `ST_GeneratePoints` |
@@ -85,6 +86,7 @@ Views:
 | Repair geometry | fixes invalid geometries | `ST_MakeValid`, `ST_Buffer` |
 | Reproject | transforms geometries to another coordinate system | `ST_Transform` |
 | Simplify | removes vertices | `ST_SimplifyPreserveTopology`, `ST_Simplify` |
+| Smooth | rounds the corners of lines and polygons | `ST_ChaikinSmoothing` |
 | Voronoi polygons | polygon around every point covering the area closest to it | `ST_VoronoiPolygons` |
 
 Notes:
@@ -95,6 +97,9 @@ Notes:
   those lines.
 * **Cluster**: *Maximum distance between cluster members* and *Minimum
   cluster size*. Features outside any cluster get an empty `cluster_id`.
+* **Cluster (K-means)**: you give the *Number of clusters*, every
+  feature lands in one. Use DBSCAN when the number is not known and
+  outliers should stay outside.
 * **Difference**, **Merge**: a layer in another coordinate system is
   transformed to the system of the first one.
 * **Intersection**: tick *Transform mask layer to the input layer
@@ -114,6 +119,9 @@ Notes:
   method is for polygons only.
 * **Reproject**: creates a new table. To only correct a wrong SRID label
   use *Update SRID* in the table registry.
+* **Smooth**: every iteration doubles the number of vertices, 1 to 5.
+  The shape shrinks a little at corners. *Keep polygon start points*
+  leaves the first vertex of every ring in place.
 * **Voronoi polygons**: the result has only an `id` column.
 
 ## Raster
@@ -121,8 +129,10 @@ Notes:
 | Algorithm | What it does | PostGIS |
 | --- | --- | --- |
 | Clip | clips a raster to a mask layer | `ST_Clip` |
+| Map algebra | new pixel values from an expression | `ST_MapAlgebra` |
 | Merge tiles | all tiles into one raster in one row | `ST_Union` |
 | Raster to polygons | polygons from neighboring pixels with the same value | `ST_DumpAsPolygons` |
+| Reclassify | replaces ranges of pixel values with new values | `ST_Reclass` |
 | Reproject | transforms a raster to another coordinate system | `ST_Transform` |
 | Resample | changes the pixel size | `ST_Rescale` |
 | Sample raster values | raster value at every point of a point layer | `ST_Value` |
@@ -136,9 +146,19 @@ Notes:
 * **Clip**: the mask can be any layer of the project, also one that is
   not in the database. A vector mask is merged into one shape, for
   a raster mask its extent is used.
+* **Map algebra**: in the *Expression* `[rast]` is the pixel value,
+  `[rast.x]` and `[rast.y]` its column and row in the tile. SQL
+  operators and functions work, e.g. `[rast] * 0.3048` or
+  `CASE WHEN [rast] > 100 THEN 1 ELSE 0 END`. Nodata pixels stay nodata
+  unless *Value for nodata pixels* is set. One band in the result.
 * **Merge tiles**: needs a lot of server memory and time on big rasters.
 * **Raster to polygons**: the value goes to the `value` column. Polygons
   are made per tile, so they are split at tile edges.
+* **Reclassify**: classes as `old range:new value`, separated with
+  commas: `[0-100]:1, (100-500]:2`. A square bracket includes the end
+  of the range, a round one does not. A new value can be a range too,
+  the old one is then stretched over it. Pixels outside every class get
+  the *Nodata value*. One band in the result.
 * **Resample**: *Spatial resolution* is the new pixel size in the units
   of the raster.
 * **Sample raster values**: points outside the raster or on nodata get

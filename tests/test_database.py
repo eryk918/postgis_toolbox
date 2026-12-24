@@ -68,6 +68,7 @@ class DatabaseTest(support.DatabaseTestCase):
             'vector_clip': {'INPUT': self.points, 'INPUT_CLIP': self.mask},
             'vector_cluster': {
                 'INPUT': self.points, 'DISTANCE': 15, 'MIN_POINTS': 2},
+            'vector_cluster_kmeans': {'INPUT': self.points, 'CLUSTERS': 3},
             'vector_difference': {
                 'INPUT': self.polygons, 'INPUT_DIFF': self.mask},
             'vector_dissolve': {'INPUT': self.polygons},
@@ -83,7 +84,12 @@ class DatabaseTest(support.DatabaseTestCase):
             'vector_reproject': {
                 'INPUT': self.points, 'OUTPUTCRS': 'EPSG:4326'},
             'vector_simplify': {'INPUT': self.polygons, 'TOLERANCE': 1},
+            'vector_smooth': {'INPUT': self.polygons},
             'vector_voronoi': {'INPUT': self.points},
+            'raster_map_algebra': {
+                'INPUT': self.dem, 'BAND': 1, 'CREATE_OVERVIEWS': False},
+            'raster_reclassify': {
+                'INPUT': self.dem, 'BAND': 1, 'CREATE_OVERVIEWS': False},
             'raster_clip': {
                 'INPUT': self.dem, 'INPUT_CLIP': self.mask,
                 'CREATE_OVERVIEWS': False},
@@ -160,6 +166,72 @@ class DatabaseTest(support.DatabaseTestCase):
         self.assert_runs('vector_cluster', 'out_cluster', INPUT=self.points,
                          DISTANCE=15, MIN_POINTS=2)
         self.assertEqual(self.rows('out_cluster'), 36)
+
+    def test_vector_cluster_kmeans(self):
+        self.assert_runs('vector_cluster_kmeans', 'out_kmeans',
+                         INPUT=self.points, CLUSTERS=3)
+        clusters = self.connection.executeSql(f'''
+            SELECT count(*), count(DISTINCT cluster_id)
+            FROM {SCHEMA}.out_kmeans''')
+        self.assertEqual(clusters, [[36, 3]])
+
+    def test_vector_smooth(self):
+        vertices = self.connection.executeSql(
+            f'SELECT sum(ST_NPoints(geom)) FROM {SCHEMA}.polygons')[0][0]
+        counts = []
+        for keep in (False, True):
+            with self.subTest(keep=keep):
+                self.assert_runs('vector_smooth', 'out_smooth',
+                                 INPUT=self.polygons, ITERATIONS=2,
+                                 PRESERVE_END_POINTS=keep)
+                self.assertEqual(self.rows('out_smooth'), 4)
+                counts.append(self.connection.executeSql(f'''
+                    SELECT sum(ST_NPoints(geom))
+                    FROM {SCHEMA}.out_smooth''')[0][0])
+        self.assertGreater(min(counts), vertices)
+        self.assertNotEqual(counts[0], counts[1])
+
+    def test_raster_reclassify(self):
+        self.assert_runs('raster_reclassify', 'out_reclass', INPUT=self.dem,
+                         BAND=1, EXPRESSION='[0-64]:1, (64-200]:2',
+                         PIXEL_TYPE=0, NODATA=0, CREATE_OVERVIEWS=False)
+        self.assertEqual(self.rows('out_reclass'), 4)
+        values = self.connection.executeSql(f'''
+            SELECT min((stats).min), max((stats).max),
+                min(ST_BandPixelType(rast, 1))
+            FROM (SELECT rast, ST_SummaryStats(rast) AS stats
+                  FROM {SCHEMA}.out_reclass) AS tiles''')
+        self.assertEqual(values, [[1, 2, '8BUI']])
+        for expression in ('nothing', '', '[0-64]:1;(64-200]:2', '1-2'):
+            with self.subTest(expression=expression):
+                success, errors, results = self.run_algorithm(
+                    'raster_reclassify', 'out_reclass_invalid',
+                    INPUT=self.dem, BAND=1, EXPRESSION=expression,
+                    CREATE_OVERVIEWS=False)
+                self.assertFalse(success)
+        self.assertEqual(self.relation_kind('out_reclass_invalid'), '')
+        self.assert_runs('raster_reclassify', 'out_reclass', INPUT=self.dem,
+                         BAND=1, EXPRESSION=' -5 - 64.5 : 10 , 64.5-200:20-30',
+                         PIXEL_TYPE=5, NODATA=-1, CREATE_OVERVIEWS=False)
+        self.assertEqual(self.rows('out_reclass'), 4)
+
+    def test_raster_map_algebra(self):
+        expected = {(0, None): [[4, 256, '32BF']],
+                    (1, 7): [[4, 255, '8BUI']]}
+        for (pixel_type, nodata), result in expected.items():
+            with self.subTest(pixel_type=pixel_type):
+                parameters = {} if nodata is None else {'NODATA': nodata}
+                self.assert_runs(
+                    'raster_map_algebra', 'out_algebra', INPUT=self.dem,
+                    BAND=1, EXPRESSION='[rast] * 2', PIXEL_TYPE=pixel_type,
+                    CREATE_OVERVIEWS=False, **parameters)
+                self.assertEqual(self.rows('out_algebra'), 4)
+                values = self.connection.executeSql(f'''
+                    SELECT min((stats).min), max((stats).max),
+                        min(ST_BandPixelType(rast, 1))
+                    FROM (SELECT rast, ST_SummaryStats(rast) AS stats
+                          FROM {SCHEMA}.out_algebra) AS tiles''')
+                self.assertEqual(values, result)
 
     def test_vector_difference(self):
         self.assert_runs('vector_difference', 'out_difference',

@@ -50,7 +50,8 @@ screenshots, starting with a ten-minute quick start.
   and drops columns. Click one and you get its size, last
   vacuum, owner, privileges, comments, columns, keys, indexes, raster
   resolution and overviews. Double-click to add it to the project or drag it
-  onto the map. From there you can export it (the QGIS save-as dialogs),
+  onto the map. From there you can export it (the QGIS save-as dialogs, or
+  many tables at once into one GeoPackage),
   rename, move, copy (also to another database), drop, vacuum, index, add a
   primary key, fix the SRID or geometry type, check geometries, rebuild
   overviews, add raster constraints, retile, edit comments, grab the CREATE
@@ -75,13 +76,13 @@ screenshots, starting with a ten-minute quick start.
 
 **Processing algorithms** (group *PostGIS Toolbox*)
 
-* Vector: aggregate, buffer, centroids, clip, cluster (DBSCAN), difference,
-  dissolve, intersection, merge, repair geometry, nearest neighbour,
-  reproject, simplify, Voronoi polygons, generate points, generate polygon
-  from points.
+* Vector: aggregate, buffer, centroids, clip, cluster (DBSCAN and K-means),
+  difference, dissolve, intersection, merge, repair geometry, nearest
+  neighbour, reproject, simplify, smooth, Voronoi polygons, generate
+  points, generate polygon from points.
 * Raster: clip, merge tiles, reproject, resample, summary, tiles, terrain
   analysis (slope, aspect, hillshade), raster to polygons, zonal statistics,
-  sample values at points.
+  sample values at points, reclassify, map algebra.
 
 The algorithms always work on the active database, the one shown on the
 toolbar, so there is no connection to pick, and the layer lists show

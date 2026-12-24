@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
+import os
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
 from qgis.PyQt.QtCore import QItemSelectionModel
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QMessageBox
-from qgis.core import QgsCoordinateReferenceSystem, QgsProject
+from qgis.core import QgsCoordinateReferenceSystem, QgsProject, \
+    QgsVectorLayer
 
 import support
 
@@ -180,6 +182,7 @@ class RegistryToolTest(support.DatabaseTestCase):
         for action in (
                 registry.export_table, registry.rename_table,
                 registry.delete_table, registry.bulk_move,
+                registry.bulk_export,
                 registry.count_rows, registry.vacuum, registry.refresh_view,
                 registry.add_primary_key, registry.create_spatial_index,
                 registry.move_table, registry.copy_table,
@@ -573,6 +576,126 @@ class RegistryToolTest(support.DatabaseTestCase):
         with mock.patch.object(self.module.QInputDialog, 'getItem', choose):
             messages = self.run_action(self.registry.bulk_move)
         self.assertEqual(messages.shown, [])
+
+    def geopackage_layers(self, path: str) -> dict:
+        layer = QgsVectorLayer(path, 'exported', 'ogr')
+        layers = {}
+        for sublayer in layer.dataProvider().subLayers():
+            name = sublayer.split('!!::!!')[1]
+            layers[name] = QgsVectorLayer(
+                f'{path}|layername={name}', name, 'ogr').featureCount()
+        return layers
+
+    def test_bulk_export(self):
+        export = support.plugin_module('TableRegistry.utils.export_utils')
+        self.execute(f'''
+            CREATE TABLE {self.SCHEMA}.export_plain AS
+                SELECT id, name FROM {self.SCHEMA}.points;
+            CREATE TABLE {self.SCHEMA}.export_two AS
+                SELECT id, geom, ST_Buffer(geom, 1)::geometry(Polygon, 3857)
+                    AS area FROM {self.SCHEMA}.points;
+            ALTER TABLE {self.SCHEMA}.export_two ADD PRIMARY KEY (id);
+            CREATE TABLE {self.SCHEMA}.export_twin AS
+                SELECT * FROM {self.SCHEMA}.polygons;
+            CREATE TABLE {self.OTHER}.export_twin AS
+                SELECT * FROM {self.SCHEMA}.points;
+        ''')
+        self.addCleanup(
+            self.execute, f'DROP TABLE {self.OTHER}.export_twin')
+        self.registry.refresh()
+        path = support.temp_path('exported')
+        file_name = mock.patch.object(
+            self.module.QFileDialog, 'getSaveFileName',
+            return_value=(path, ''))
+        self.select('points', 'export_plain')
+        with mock.patch.object(
+                self.module.QFileDialog, 'getSaveFileName',
+                return_value=('', '')):
+            messages = self.run_action(self.registry.export_table)
+        self.assertEqual(messages.shown, [])
+        with file_name:
+            messages = self.run_action(self.registry.export_table)
+        path += '.gpkg'
+        self.assertEqual(messages.errors(), [])
+        self.assertIn(path, self.infos(messages)[0])
+        self.assertNotIn('GeoTIFF', self.infos(messages)[0])
+        self.assertEqual(
+            self.geopackage_layers(path), {'points': 36, 'export_plain': 36})
+        self.assertEqual(
+            self.utils.read_setting('registry/export_path'), path)
+        self.select('export_two', 'export_twin', 'dem')
+        table = self.dialog.tables_table
+        flags = QItemSelectionModel.SelectionFlag.Select \
+            | QItemSelectionModel.SelectionFlag.Rows
+        for row in range(table.rowCount()):
+            if (table.item(row, 0).text(), table.item(row, 1).text()) \
+                    == (self.OTHER, 'export_twin'):
+                table.selectionModel().select(
+                    table.model().index(row, 0), flags)
+        with mock.patch.object(
+                self.module.QFileDialog, 'getSaveFileName',
+                return_value=(path, '')):
+            with mock.patch.object(
+                    self.module.os, 'remove', side_effect=OSError):
+                messages = self.run_action(self.registry.export_table)
+            self.assertEqual(len(messages.errors()), 1)
+            self.assertIn('points', self.geopackage_layers(path))
+            messages = self.run_action(self.registry.export_table)
+        self.assertEqual(messages.errors(), [])
+        self.assertIn('GeoTIFF', self.infos(messages)[0])
+        self.assertEqual(self.geopackage_layers(path), {
+            'export_two (geom)': 36, 'export_two (area)': 36,
+            f'{self.SCHEMA}.export_twin': 4, f'{self.OTHER}.export_twin': 36})
+        raster = export.raster_file_path(path, 'dem')
+        self.assertTrue(os.path.isfile(raster))
+        self.assertEqual(
+            export.raster_file_path('C:/out/all.gpkg', 'a b/c'),
+            'C:/out/all_a_b_c.tif')
+        self.execute(f'''
+            CREATE TABLE {self.SCHEMA}.export_fid AS
+                SELECT 'same'::text AS fid, 7 AS "FID_2", name, geom
+                FROM {self.SCHEMA}.points;
+            CREATE VIEW {self.SCHEMA}.export_view AS
+                SELECT name, geom FROM {self.SCHEMA}.polygons;
+        ''')
+        self.registry.refresh()
+        special = support.temp_path('special.gpkg')
+        for name in ('export_fid', 'export_view'):
+            self.assertTrue(export.export_to_geopackage(
+                self.connection, self.info(name), special, name))
+        self.assertEqual(
+            self.geopackage_layers(special),
+            {'export_fid': 36, 'export_view': 4})
+        written = QgsVectorLayer(
+            f'{special}|layername=export_fid', 'written', 'ogr')
+        self.assertEqual(
+            written.fields().names(), ['fid_3', 'fid', 'FID_2', 'name'])
+        self.assertEqual(
+            {feature['fid'] for feature in written.getFeatures()}, {'same'})
+        self.assertEqual(
+            QgsVectorLayer(f'{special}|layername=export_view', 'written',
+                           'ogr').fields().names(), ['fid', 'name'])
+        self.assertEqual(export.free_feature_id(['id', 'name']), 'fid')
+        missing = self.info('points')
+        missing.name = 'export_missing'
+        self.assertFalse(export.export_to_geopackage(
+            self.connection, missing, path, 'export_missing'))
+        missing_raster = self.info('dem')
+        missing_raster.name = 'export_missing'
+        self.assertFalse(export.export_to_geopackage(
+            self.connection, missing_raster, path, 'export_missing'))
+        blocked = os.path.join(support.temp_path('no_folder'), 'file.gpkg')
+        self.assertFalse(export.export_to_geopackage(
+            self.connection, self.info('points'), blocked, 'points'))
+        self.assertFalse(export.export_to_geopackage(
+            self.connection, self.info('dem'), blocked, 'dem'))
+        self.select('points', 'export_plain')
+        with mock.patch.object(
+                self.module.QFileDialog, 'getSaveFileName',
+                return_value=(blocked, '')):
+            messages = self.run_action(self.registry.export_table)
+        self.assertEqual(len(messages.errors()), 1)
+        self.assertIn('export_plain', messages.errors()[0])
 
     def test_count_rows(self):
         self.select('points')

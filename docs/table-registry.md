@@ -77,7 +77,7 @@ To filter, sort or edit, add the table to the project.
 | Button | Effect |
 | --- | --- |
 | Add to project | loads the selected objects as layers |
-| Export... | saves the object to a file |
+| Export... | saves the object to a file; several objects go into one GeoPackage |
 | Rename... | new name for the object |
 | Delete | drops the selected objects |
 | Privileges... | privileges of the selection |
@@ -97,7 +97,9 @@ The same commands are in the right-click menu of the list.
 
 **Export...**
 
-Opens the standard QGIS *Save Layer As* dialog, for vectors or rasters.
+With one object selected it opens the standard QGIS *Save Layer As*
+dialog, for vectors or rasters. With several it asks only for a file and
+writes them all into one GeoPackage, see *Many tables at once*.
 The table does not have to be in the project.
 
 **Rename...** and **Delete**
@@ -115,12 +117,23 @@ many are selected.
 | Command | With several objects |
 | --- | --- |
 | Add to project | loads all |
+| Export... | all into one `.gpkg` file |
 | Delete | drops all after one confirmation |
 | Privileges... | same privileges on all |
 | Tools → Vacuum and analyze | every table in the selection, views skipped |
 | Tools → Move to schema... | all to one schema |
 
-* **Export...** and **Rename...** need exactly one object.
+* **Rename...** needs exactly one object.
+* **Export...** writes every selected table and view as
+  a layer of one file; tables without geometry go in as attribute
+  tables. A table with several geometry columns gives one layer per
+  column. When two schemas have a table of the same name, the layers are
+  named `schema.table`. Rasters do not go into the GeoPackage: each is
+  a GeoTIFF next to it, named `<file>_<table>.tif`. An existing file is
+  replaced. Views without a key are exported too. When a table has
+  its own `fid` column, the feature id of the file is named `fid_2`.
+  For a whole schema type its name in the filter and press
+  **Ctrl+A**; with an empty filter that is the whole database.
 * Bulk operations run in the background, the progress bar shows e.g.
   *(3/12)*.
 * Objects that failed are named in the message at the end. The rest are

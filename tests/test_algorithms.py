@@ -56,11 +56,11 @@ class AlgorithmTest(unittest.TestCase):
 
     def test_count_and_names(self):
         names = [algorithm.name() for algorithm in self.algorithms]
-        self.assertEqual(len(names), 26)
-        self.assertEqual(len(set(names)), 26)
+        self.assertEqual(len(names), 30)
+        self.assertEqual(len(set(names)), 30)
         groups = [algorithm.groupId() for algorithm in self.algorithms]
-        self.assertEqual(groups.count('vector'), 16)
-        self.assertEqual(groups.count('raster'), 10)
+        self.assertEqual(groups.count('vector'), 18)
+        self.assertEqual(groups.count('raster'), 12)
 
     def test_help(self):
         for algorithm in self.algorithms:
@@ -93,7 +93,7 @@ class AlgorithmTest(unittest.TestCase):
                 with_type += 1
                 self.assertEqual(len(algorithm.parameterDefinition(
                     'OUTPUT_TYPE').options()), 3)
-        self.assertEqual(with_type, 19)
+        self.assertEqual(with_type, 21)
 
     def test_selected_parameter_follows_input(self):
         for algorithm in self.algorithms:

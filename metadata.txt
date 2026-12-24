@@ -3,16 +3,16 @@ name=PostGIS Toolbox
 qgisMinimumVersion=3.34.9
 qgisMaximumVersion=4.99
 description=PostGIS from inside QGIS: manage databases, browse and fix tables, write SQL, run PostGIS tools from Processing
-version=2.1
+version=2.2
 author=Eryk Chełchowski
 email=erwinek1998@gmail.com
 about=The everyday PostGIS stuff without leaving QGIS.
- - Databases: connect (pg_service.conf included), browse the server, add / rename / drop databases and schemas, check PostGIS, watch and kill sessions, live activity charts.
+ - Databases: connect (pg_service.conf included), browse the server, add / rename / drop databases and schemas, check PostGIS, watch and kill sessions, live activity charts, query statistics, roles and their privileges, extensions and server settings.
  - Import: vectors and rasters from the project or from disk, many at once, rasters tiled and compressed with overviews.
  - Table registry: every table, view and raster in one list, filtered by type, with all the details. Load, export, rename, move, copy, drop, vacuum, index, fix SRID or geometry type, set privileges, manage styles. A health check finds problems and fixes them with one click.
  - Projects in the database: open, save and delete QGIS projects stored in PostgreSQL.
  - Query editor: the DB Manager SQL window with PostGIS function help, create table / view from a query and one-click EXPLAIN ANALYZE.
- - 26 Processing algorithms running in the database, vector and raster, from buffer and clip to terrain analysis and zonal statistics.
+ - 30 Processing algorithms running in the database, vector and raster, from buffer and clip to terrain analysis and zonal statistics.
  Needs PostgreSQL with PostGIS (postgis_raster for the raster tools). On QGIS 4.4 and newer the query editor needs the "DB Manager (community)" plugin.
 
 homepage=https://github.com/eryk918/postgis_toolbox
@@ -20,7 +20,20 @@ tracker=https://github.com/eryk918/postgis_toolbox/issues
 repository=https://github.com/eryk918/postgis_toolbox
 
 hasProcessingProvider=yes
-changelog=2.1
+changelog=2.2
+ - roles and users: add, edit, remove with reassigning owned objects, membership, passwords hashed before they leave QGIS
+ - privileges of a role in one list, per database, with revoke
+ - sessions: "Query statistics" tab with the heaviest queries from pg_stat_statements
+ - extensions: "Server settings" tab with the configuration and what was changed from the defaults
+ - 4 new algorithms: cluster (K-means), smooth, raster reclassify, map algebra
+ - table registry: export many tables, a schema or the whole database into one GeoPackage, rasters as GeoTIFF next to it
+ - vector algorithms can write a view or a materialized view instead of a table
+ - raster algorithms respect the layer filter
+ - query editor opens on the active database
+ - passwords hidden in the SQL log
+ - fixes: raster export as rendered image, GDAL errors in raster import, spatial index detection, NULL values in query results, layer lists for pg_service.conf connections
+ - user guide in docs/
+ 2.1
  - runs on QGIS 4 (Qt6), still works on QGIS 3.34.9 and newer
  - QGIS 4.4: query editor needs the "DB Manager (community)" plugin
  - algorithms run on the active database, layer lists show only its PostGIS layers

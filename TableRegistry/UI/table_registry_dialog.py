@@ -198,11 +198,10 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
     def selection_changed(self) -> None:
         infos = self.selected_tables()
         single = len(infos) == 1
-        for button in (self.add_layer_btn, self.delete_btn,
+        for button in (self.add_layer_btn, self.export_btn, self.delete_btn,
                        self.privileges_btn, self.tools_btn):
             button.setEnabled(bool(infos) and not self.busy)
-        for button in (self.export_btn, self.rename_btn):
-            button.setEnabled(single and not self.busy)
+        self.rename_btn.setEnabled(single and not self.busy)
         self.details_tree.clear()
         self.tools_menu.clear()
         if single:
@@ -298,8 +297,8 @@ class TableRegistryDialog(QDialog, FORM_CLASS):
         registry = self.registry
         menu = QMenu(self)
         menu.addAction(tr('Add to project'), registry.add_layer)
+        menu.addAction(tr('Export...'), registry.export_table)
         if len(infos) == 1:
-            menu.addAction(tr('Export...'), registry.export_table)
             menu.addSeparator()
             menu.addAction(tr('Rename...'), registry.rename_table)
         menu.addAction(tr('Delete'), registry.delete_table)
